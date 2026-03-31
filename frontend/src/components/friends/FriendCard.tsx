@@ -12,9 +12,15 @@ interface FriendCardProps {
   user: UserProfile;
   status: 'idle' | 'loading' | 'sent' | 'received' | 'already_friends';
   onAction?: () => void;
+  hideSecondaryButton?: boolean;
 }
 
-const FriendCard: React.FC<FriendCardProps> = ({ user: cardUser, status, onAction }) => {
+const FriendCard: React.FC<FriendCardProps> = ({ 
+  user: cardUser, 
+  status, 
+  onAction,
+  hideSecondaryButton = false 
+}) => {
   const navigate = useNavigate();
   const [localLoading, setLocalLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,11 +172,11 @@ const FriendCard: React.FC<FriendCardProps> = ({ user: cardUser, status, onActio
           </div>
         </div>
         <div className="flex flex-col gap-3 pt-6 border-t border-slate-50 mt-auto">
-          <div className="grid grid-cols-2 gap-3">
+          <div className={`grid ${hideSecondaryButton ? 'grid-cols-1' : 'grid-cols-2'} gap-3`}>
             <button onClick={handleChatStart} className="flex items-center justify-center gap-2 bg-primary text-white py-3 rounded-xl font-bold text-sm hover:bg-primary-dark active:scale-[0.98] transition-all shadow-md shadow-primary/20">
               <MessageSquare className="w-4 h-4" /> 채팅
             </button>
-            {getRequestButton()}
+            {!hideSecondaryButton && getRequestButton()}
           </div>
         </div>
         {error && <p className="mt-2 text-[10px] text-red-500 text-center font-medium">{error}</p>}

@@ -77,6 +77,7 @@ const Navbar: React.FC = () => {
   const navItems = [
     { label: "홈", path: "/", icon: Home },
     { label: "친구 찾기", path: "/friends", icon: Users, protected: true },
+    { label: "내 친구", path: "/my-friends", icon: UserIcon, protected: true },
     { label: "번개 모임", path: "/meetups", icon: Zap },
     { label: "소모임", path: "/clubs", icon: Compass },
     {
