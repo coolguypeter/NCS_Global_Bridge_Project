@@ -95,9 +95,17 @@ const LoginPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1.5 ml-1">
-              비밀번호
-            </label>
+            <div className="flex justify-between items-center mb-1.5 ml-1">
+              <label className="block text-sm font-bold text-gray-700">
+                비밀번호
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-bold text-primary hover:underline"
+              >
+                비밀번호를 잊으셨나요?
+              </Link>
+            </div>
             <div className="relative">
               <Lock className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
               <input

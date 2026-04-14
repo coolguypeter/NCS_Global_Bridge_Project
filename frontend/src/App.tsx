@@ -14,6 +14,8 @@ import MeetupsPage from "./pages/MeetupsPage";
 import ClubsPage from "./pages/ClubsPage";
 import ClubDetailPage from "./pages/ClubDetailPage";
 import BlockListPage from "./pages/BlockListPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import TestSignup from "./TestSignup";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
@@ -33,6 +35,8 @@ function App() {
             <Route path="blocks" element={<ProtectedRoute><BlockListPage /></ProtectedRoute>} />
             <Route path="login" element={<LoginPage />} />
             <Route path="signup" element={<SignupPage />} />
+            <Route path="forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="reset-password" element={<ResetPasswordPage />} />
             <Route path="auth/callback" element={<AuthCallback />} />
             <Route path="profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="test-signup" element={<TestSignup />} />

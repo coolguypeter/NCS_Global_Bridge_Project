@@ -71,5 +71,15 @@ export const profileService = {
     await this.updateProfile(userId, { profile_image_url: finalUrl });
 
     return finalUrl;
+  },
+
+  // 회원 탈퇴 (Account Deletion)
+  async deleteAccount() {
+    const { error } = await supabase.rpc('delete_user_account');
+    if (error) throw error;
+    
+    // 로그아웃 처리
+    await supabase.auth.signOut();
+    return true;
   }
 };

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Camera, Save, User, Languages, Sparkles, Loader2, AlertCircle, School, Check } from 'lucide-react';
+import { Camera, Save, User, Languages, Sparkles, Loader2, AlertCircle, School, Check, Trash2, X, AlertTriangle } from 'lucide-react';
 import { Input, Select, Textarea } from '../components/common/FormElements';
+import Button from '../components/common/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { profileService } from '../services/profileService';
 import { getFlagImageUrl } from '../utils/countryFlags';
@@ -15,6 +16,11 @@ const ProfilePage: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // 회원 탈퇴 관련 상태
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // 입력 UX 개선을 위한 로컬 문자열 상태
   const [languagesString, setLanguagesString] = useState('');
@@ -371,8 +377,115 @@ const ProfilePage: React.FC = () => {
               </p>
             </div>
           </div>
+
+          {/* 회원 탈퇴 섹션 */}
+          <div className="bg-white p-6 sm:p-8 rounded-[2.5rem] shadow-sm border border-slate-100">
+            <div className="flex items-center gap-2 text-red-600 font-extrabold mb-6 uppercase tracking-wide text-sm">
+              <Trash2 className="w-5 h-5" />
+              계정 관리
+            </div>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-6 bg-red-50/50 rounded-2xl border border-red-100">
+              <div>
+                <p className="text-sm font-bold text-slate-900 mb-1">회원 탈퇴</p>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  계정을 삭제하면 모든 활동 정보와 친구 목록이 삭제되며, <br className="hidden sm:block" />
+                  복구가 불가능합니다.
+                </p>
+              </div>
+              <button 
+                onClick={() => setIsDeleteModalOpen(true)}
+                className="px-5 py-2.5 bg-white border border-red-200 text-red-600 rounded-xl text-xs font-bold hover:bg-red-50 transition-colors shadow-sm active:scale-95"
+              >
+                계정 삭제하기
+              </button>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* 회원 탈퇴 확인 모달 */}
+      {isDeleteModalOpen && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => !isDeleting && setIsDeleteModalOpen(false)}></div>
+          
+          <div className="relative bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden border border-slate-100">
+            <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-red-600 font-bold">
+                <AlertTriangle className="w-5 h-5" />
+                정말로 탈퇴하시겠습니까?
+              </div>
+              <button 
+                onClick={() => setIsDeleteModalOpen(false)} 
+                disabled={isDeleting}
+                className="p-2 hover:bg-slate-50 rounded-xl text-slate-400 disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="p-8 space-y-6">
+              <div className="space-y-3">
+                <p className="text-sm text-slate-600 leading-relaxed font-medium">
+                  회원 탈퇴 시 서비스 이용 기록 및 모든 데이터가 <br />
+                  <strong>영구적으로 삭제</strong>되며 다시 복구할 수 없습니다.
+                </p>
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-xs text-slate-500">
+                  <p className="font-bold text-slate-700 mb-1">삭제되는 정보:</p>
+                  <ul className="list-disc list-inside space-y-0.5 ml-1">
+                    <li>프로필 및 개인정보</li>
+                    <li>친구 목록 및 차단 목록</li>
+                    <li>채팅 내역 및 커뮤니티 활동</li>
+                  </ul>
+                </div>
+              </div>
+              
+              <div className="space-y-3">
+                <p className="text-xs font-bold text-slate-700 ml-1">
+                  확인을 위해 아래 입력창에 <span className="text-red-600 font-black">"탈퇴"</span>를 입력해 주세요.
+                </p>
+                <input 
+                  type="text" 
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="탈퇴"
+                  className="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl focus:ring-4 focus:ring-red-50 focus:border-red-500 outline-none transition-all font-bold text-center"
+                  disabled={isDeleting}
+                />
+              </div>
+            </div>
+            
+            <div className="p-6 bg-slate-50 flex gap-3">
+              <Button 
+                variant="outline" 
+                fullWidth 
+                onClick={() => setIsDeleteModalOpen(false)}
+                disabled={isDeleting}
+              >
+                취소
+              </Button>
+              <Button 
+                variant="danger" 
+                fullWidth 
+                disabled={deleteConfirmText !== '탈퇴' || isDeleting}
+                isLoading={isDeleting}
+                onClick={async () => {
+                  try {
+                    setIsDeleting(true);
+                    await profileService.deleteAccount();
+                    window.location.replace('/login');
+                  } catch (err: any) {
+                    console.error('Account deletion error:', err.message);
+                    alert('회원 탈퇴 처리 중 오류가 발생했습니다.');
+                    setIsDeleting(false);
+                  }
+                }}
+              >
+                탈퇴하기
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
