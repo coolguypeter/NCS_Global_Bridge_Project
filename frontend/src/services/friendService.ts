@@ -44,7 +44,7 @@ export const friendService = {
       ...req,
       sender: req.sender ? {
         ...req.sender,
-        name: req.sender.nickname || req.sender.name
+        name: req.sender.name
       } : null
     })) as FriendRequest[];
   },
@@ -70,7 +70,7 @@ export const friendService = {
       ...req,
       receiver: req.receiver ? {
         ...req.receiver,
-        name: req.receiver.nickname || req.receiver.name
+        name: req.receiver.name
       } : null
     })) as FriendRequest[];
   },
@@ -173,7 +173,7 @@ export const friendService = {
       
       return {
         ...otherProfile,
-        name: otherProfile.nickname || otherProfile.name
+        name: otherProfile.name
       };
     }).filter(profile => profile !== null);
 

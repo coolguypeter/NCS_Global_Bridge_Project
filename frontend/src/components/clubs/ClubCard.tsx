@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, Globe, ChevronRight, User, Loader2, Compass, Clock } from 'lucide-react';
+import { Users, Globe, ChevronRight, User, Loader2, Compass, Clock, AlertTriangle } from 'lucide-react';
 import type { Club } from '../../types/club';
 import { clubService } from '../../services/clubService';
 import { supabase } from '../../lib/supabase';
+import ReportModal from '../common/ReportModal';
 
 interface ClubCardProps {
   club: Club;
@@ -14,6 +15,7 @@ const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id || null));
@@ -50,38 +52,67 @@ const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
                  { label: '모집완료', color: 'bg-slate-100 text-slate-500' };
 
   return (
-    <div onClick={() => navigate(`/clubs/${club.id}`)} className="group bg-white rounded-[2rem] border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col h-full cursor-pointer hover:-translate-y-1">
-      <div className="p-8 flex-1">
-        <div className="flex items-center justify-between mb-6">
-          <span className={`px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${status.color}`}>{status.label}</span>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-xl">
-            <Compass className="w-3.5 h-3.5" /><span className="text-xs font-bold">{club.category}</span>
+    <>
+      <div onClick={() => navigate(`/clubs/${club.id}`)} className="group bg-white rounded-[2rem] border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col h-full cursor-pointer hover:-translate-y-1 relative">
+        <div className="p-8 flex-1">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <span className={`px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${status.color}`}>{status.label}</span>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-xl">
+                <Compass className="w-3.5 h-3.5" /><span className="text-xs font-bold">{club.category}</span>
+              </div>
+            </div>
+
+            {/* 신고 아이콘 (카드 우측 상단) */}
+            {currentUserId !== club.owner_id && (
+              <button 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsReportModalOpen(true);
+                }}
+                className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                title="신고하기"
+              >
+                <AlertTriangle className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          <h3 className="text-xl font-bold text-slate-900 mb-3 group-hover:text-blue-600 transition-colors line-clamp-1">{club.name}</h3>
+          <p className="text-sm text-slate-500 line-clamp-2 mb-6 min-h-[2.5rem]">{club.description}</p>
+          
+          <div className="flex flex-wrap gap-4 mb-8">
+            <div className="flex items-center gap-2 text-slate-500"><Globe className="w-4 h-4 text-blue-500" /><span className="text-xs font-medium">{club.language}</span></div>
+            <div className="flex items-center gap-2 text-slate-500"><Users className="w-4 h-4 text-blue-500" /><span className="text-xs font-bold text-slate-700">{memberCount} / {club.max_members}</span></div>
+          </div>
+
+          <div className="flex items-center justify-between pt-6 border-t border-slate-50">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-slate-100 border-2 border-white shadow-sm overflow-hidden flex items-center justify-center">
+                {club.owner?.profile_image_url ? <img src={club.owner.profile_image_url} alt="" className="w-full h-full object-cover" /> : <User className="w-5 h-5 text-slate-300" />}
+              </div>
+              <div>
+                <p className="text-sm font-bold text-slate-700">{club.owner?.name || '사용자'}</p>
+                <p className="text-[10px] text-slate-400 font-medium">{club.owner?.department}</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-slate-300 group-hover:translate-x-1 transition-transform" />
           </div>
         </div>
-        <h3 className="text-xl font-bold text-slate-900 mb-3 group-hover:text-blue-600 transition-colors line-clamp-1">{club.name}</h3>
-        <p className="text-sm text-slate-500 line-clamp-2 mb-6 min-h-[2.5rem]">{club.description}</p>
-        <div className="flex flex-wrap gap-4 mb-8">
-          <div className="flex items-center gap-2 text-slate-500"><Globe className="w-4 h-4 text-blue-500" /><span className="text-xs font-medium">{club.language}</span></div>
-          <div className="flex items-center gap-2 text-slate-500"><Users className="w-4 h-4 text-blue-500" /><span className="text-xs font-bold text-slate-700">{memberCount} / {club.max_members}</span></div>
-        </div>
-        <div className="flex items-center justify-between pt-6 border-t border-slate-50">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-slate-100 border-2 border-white shadow-sm overflow-hidden flex items-center justify-center">
-              {club.owner?.profile_image_url ? <img src={club.owner.profile_image_url} alt="" className="w-full h-full object-cover" /> : <User className="w-5 h-5 text-slate-300" />}
-            </div>
-            <div>
-              <p className="text-sm font-bold text-slate-700">{club.owner?.name || '사용자'}</p>
-              <p className="text-[10px] text-slate-400 font-medium">{club.owner?.student_id} | {club.owner?.department}</p>
-            </div>
-          </div>
-          <ChevronRight className="w-5 h-5 text-slate-300 group-hover:translate-x-1 transition-transform" />
-        </div>
+        <button onClick={handleAction} disabled={loading || (!isMember && !isPending && isFull)} className={`w-full py-5 text-sm font-extrabold transition-all flex items-center justify-center gap-2
+            ${isMember ? 'bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-600' : isPending ? 'bg-yellow-50 text-yellow-600' : 'bg-blue-600 text-white hover:bg-blue-700'}`}>
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : isMember ? (isOwner ? '방장 (관리)' : '탈퇴하기') : isPending ? <><Clock className="w-4 h-4" /> 승인 대기중 (취소)</> : '가입 요청하기'}
+        </button>
       </div>
-      <button onClick={handleAction} disabled={loading || (!isMember && !isPending && isFull)} className={`w-full py-5 text-sm font-extrabold transition-all flex items-center justify-center gap-2
-          ${isMember ? 'bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-600' : isPending ? 'bg-yellow-50 text-yellow-600' : 'bg-blue-600 text-white hover:bg-blue-700'}`}>
-        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : isMember ? (isOwner ? '방장 (관리)' : '탈퇴하기') : isPending ? <><Clock className="w-4 h-4" /> 승인 대기중 (취소)</> : '가입 요청하기'}
-      </button>
-    </div>
+
+      {/* 중앙 팝업 신고 모달 */}
+      <ReportModal 
+        isOpen={isReportModalOpen} 
+        onClose={() => setIsReportModalOpen(false)} 
+        targetName={club.name} 
+        targetType="소모임"
+      />
+    </>
   );
 };
 

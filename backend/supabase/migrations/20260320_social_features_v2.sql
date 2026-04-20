@@ -8,6 +8,8 @@ CREATE OR REPLACE VIEW public.public_profiles AS
 SELECT 
     id,
     name,
+    name as nickname,
+    student_id,
     department,
     nationality,
     role,
@@ -18,7 +20,7 @@ SELECT
     created_at
 FROM public.profiles;
 
-COMMENT ON VIEW public.public_profiles IS 'View for public profile information, excluding sensitive data (email, student_id).';
+COMMENT ON VIEW public.public_profiles IS 'View for public profile information, excluding sensitive data (email).';
 
 -- 2. Friendships Table (Confirmed relationships)
 CREATE TABLE IF NOT EXISTS public.friendships (

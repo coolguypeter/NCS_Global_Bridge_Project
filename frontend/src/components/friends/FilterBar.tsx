@@ -1,40 +1,101 @@
 import React from 'react';
-import { Search, Filter, SlidersHorizontal } from 'lucide-react';
+import { Search, RotateCcw, X } from 'lucide-react';
 
-const FilterBar: React.FC = () => {
+interface FilterBarProps {
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
+  selectedNationality: string;
+  setSelectedNationality: (nationality: string) => void;
+  selectedDepartment: string;
+  setSelectedDepartment: (department: string) => void;
+  selectedStudentId: string;
+  setSelectedStudentId: (studentId: string) => void;
+  nationalities: { value: string; label: string }[];
+  departments: string[];
+  studentIds: string[];
+  onReset: () => void;
+}
+
+const FilterBar: React.FC<FilterBarProps> = ({
+  searchQuery,
+  setSearchQuery,
+  selectedNationality,
+  setSelectedNationality,
+  selectedDepartment,
+  setSelectedDepartment,
+  selectedStudentId,
+  setSelectedStudentId,
+  nationalities,
+  departments,
+  studentIds,
+  onReset,
+}) => {
   return (
-    <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 mb-8">
-      <div className="flex flex-col lg:flex-row gap-4">
-        {/* Search Input */}
-        <div className="flex-grow relative group">
+    <div className="bg-white rounded-[1.5rem] sm:rounded-[2.5rem] border border-slate-100 shadow-sm p-2 sm:p-3 mb-8">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2 sm:gap-3">
+        {/* Search Input - Optimized Width */}
+        <div className="relative group lg:w-[35%] xl:w-[40%] min-w-[200px]">
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-blue-500 transition-colors">
             <Search className="w-5 h-5" />
           </div>
           <input
             type="text"
-            placeholder="닉네임, 관심사, 언어 등으로 검색해보세요..."
-            className="block w-full pl-11 pr-4 py-3 bg-slate-50 border-transparent rounded-2xl text-sm focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-200 outline-none transition-all"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="이름으로 친구 찾기..."
+            className="block w-full pl-11 pr-10 py-3 bg-slate-50 border-transparent rounded-2xl text-sm focus:bg-white focus:ring-2 focus:ring-blue-100 focus:border-blue-200 outline-none transition-all font-medium placeholder:text-slate-400"
           />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
-        {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 px-4 py-3 bg-blue-50 text-blue-600 rounded-2xl font-bold text-xs cursor-pointer hover:bg-blue-100 transition-colors">
-            <Filter className="w-4 h-4" />
-            국적
-          </div>
-          <div className="flex items-center gap-2 px-4 py-3 bg-slate-50 text-slate-600 rounded-2xl font-bold text-xs cursor-pointer hover:bg-slate-100 transition-colors">
-            사용 언어
-          </div>
-          <div className="flex items-center gap-2 px-4 py-3 bg-slate-50 text-slate-600 rounded-2xl font-bold text-xs cursor-pointer hover:bg-slate-100 transition-colors">
-            관심사
-          </div>
-          <div className="flex items-center gap-2 px-4 py-3 bg-slate-50 text-slate-600 rounded-2xl font-bold text-xs cursor-pointer hover:bg-slate-100 transition-colors">
-            활동 목적
-          </div>
-          <div className="h-8 w-px bg-slate-100 mx-1 hidden lg:block"></div>
-          <button className="flex items-center justify-center p-3 bg-slate-900 text-white rounded-2xl hover:bg-slate-800 transition-colors">
-            <SlidersHorizontal className="w-5 h-5" />
+        {/* Filters Grid - Compact on Desktop */}
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 flex-grow lg:flex-grow-0">
+          <select
+            value={selectedNationality}
+            onChange={(e) => setSelectedNationality(e.target.value)}
+            className={`flex-1 lg:flex-none px-4 py-3 ${selectedNationality ? 'bg-blue-50 text-blue-600 ring-2 ring-blue-100' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'} rounded-2xl font-bold text-xs cursor-pointer transition-all outline-none border-none appearance-none min-w-[100px] lg:min-w-[110px] shadow-sm`}
+          >
+            <option value="">국적 전체</option>
+            {nationalities.map((nat) => (
+              <option key={nat.value} value={nat.value}>{nat.label}</option>
+            ))}
+          </select>
+
+          <select
+            value={selectedDepartment}
+            onChange={(e) => setSelectedDepartment(e.target.value)}
+            className={`flex-1 lg:flex-none px-4 py-3 ${selectedDepartment ? 'bg-blue-50 text-blue-600 ring-2 ring-blue-100' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'} rounded-2xl font-bold text-xs cursor-pointer transition-all outline-none border-none appearance-none min-w-[130px] lg:min-w-[150px] shadow-sm overflow-y-auto`}
+          >
+            <option value="">학과 전체</option>
+            {departments.map((dept) => (
+              <option key={dept} value={dept}>{dept}</option>
+            ))}
+          </select>
+
+          <select
+            value={selectedStudentId}
+            onChange={(e) => setSelectedStudentId(e.target.value)}
+            className={`flex-1 lg:flex-none px-4 py-3 ${selectedStudentId ? 'bg-blue-50 text-blue-600 ring-2 ring-blue-100' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'} rounded-2xl font-bold text-xs cursor-pointer transition-all outline-none border-none appearance-none min-w-[90px] lg:min-w-[100px] shadow-sm`}
+          >
+            <option value="">학번 전체</option>
+            {studentIds.map((sid) => (
+              <option key={sid} value={sid}>{sid}</option>
+            ))}
+          </select>
+
+          <button 
+            onClick={onReset}
+            className="flex items-center justify-center p-3 bg-slate-900 text-white rounded-2xl hover:bg-slate-800 transition-colors shadow-lg shadow-slate-200 active:scale-95 ml-auto lg:ml-0"
+            title="필터 초기화"
+          >
+            <RotateCcw className="w-5 h-5" />
           </button>
         </div>
       </div>

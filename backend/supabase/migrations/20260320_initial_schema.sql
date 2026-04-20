@@ -20,6 +20,8 @@ CREATE OR REPLACE VIEW public.public_profiles AS
 SELECT 
     id,
     name,
+    name as nickname,
+    student_id,
     department,
     nationality,
     role,

@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, User, MoreHorizontal, Info, MessageSquare, Loader2, Zap, Compass } from 'lucide-react';
+import { Send, User, MoreHorizontal, Info, MessageSquare, Loader2, Zap, Compass, AlertTriangle } from 'lucide-react';
 import type { ChatRoomDisplay, ChatMessage } from '../../types/chat';
 import { chatService } from '../../services/chatService';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
+import ReportModal from '../common/ReportModal';
 
 interface ChatWindowProps {
   room?: ChatRoomDisplay;
@@ -15,6 +16,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
@@ -174,6 +176,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
             </span>
           </div>
         </div>
+
+        {room && (
+          <button 
+            onClick={() => setIsReportModalOpen(true)}
+            className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+            title="신고하기"
+          >
+            <AlertTriangle className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
       {/* Messages */}
@@ -250,6 +262,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
           </div>
         </form>
       </div>
+
+      <ReportModal 
+        isOpen={isReportModalOpen} 
+        onClose={() => setIsReportModalOpen(false)} 
+        targetName={isGroup ? (room.title || '') : (room.otherParticipant?.name || '')} 
+        targetType={isGroup ? '모임' : '사용자'}
+      />
     </div>
   );
 };

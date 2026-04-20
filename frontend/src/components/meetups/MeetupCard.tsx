@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, MapPin, Users, Globe, Zap, Loader2, MessageSquare, User } from 'lucide-react';
+import { Calendar, Clock, MapPin, Users, Globe, Zap, Loader2, MessageSquare, User, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Meetup } from '../../types/meetup';
 import { meetupService } from '../../services/meetupService';
 import { supabase } from '../../lib/supabase';
+import ReportModal from '../common/ReportModal';
 
 interface MeetupCardProps {
   meetup: Meetup;
@@ -14,6 +15,7 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   
   const meetingDate = new Date(meetup.meeting_at);
   const isExpired = meetingDate < new Date();
@@ -77,9 +79,23 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
           <span className={`px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${status.color}`}>
             {status.label}
           </span>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-yellow-50 text-yellow-700 rounded-xl">
-            <Zap className="w-3.5 h-3.5 fill-yellow-500" />
-            <span className="text-xs font-bold">{meetup.purpose}</span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-yellow-50 text-yellow-700 rounded-xl">
+              <Zap className="w-3.5 h-3.5 fill-yellow-500" />
+              <span className="text-xs font-bold">{meetup.purpose}</span>
+            </div>
+            {currentUserId !== meetup.host_id && (
+              <button 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsReportModalOpen(true);
+                }}
+                className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                title="신고하기"
+              >
+                <AlertTriangle className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -162,6 +178,13 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
           {isJoined ? (isExpired ? '참여 완료' : '참여 취소하기') : (isExpired ? '종료된 모임' : (isFull ? '모집 완료' : '참여 신청하기'))}
         </button>
       </div>
+
+      <ReportModal 
+        isOpen={isReportModalOpen} 
+        onClose={() => setIsReportModalOpen(false)} 
+        targetName={meetup.title} 
+        targetType="모임"
+      />
     </div>
   );
 };

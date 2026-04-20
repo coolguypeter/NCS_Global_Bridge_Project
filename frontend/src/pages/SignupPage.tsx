@@ -1,7 +1,23 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Globe, Mail, Lock, User, Hash, BookOpen, Flag, ShieldCheck, AlertCircle, Loader2, CheckCircle2, Info, Check } from "lucide-react";
+import {
+  Globe,
+  Mail,
+  Lock,
+  User,
+  Hash,
+  BookOpen,
+  Flag,
+  ShieldCheck,
+  AlertCircle,
+  Loader2,
+  CheckCircle2,
+  Info,
+  Check,
+} from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { DEPARTMENTS } from "../data/departments";
+import { NATIONALITIES } from "../data/nationalities";
 
 const SignupPage: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -17,10 +33,14 @@ const SignupPage: React.FC = () => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successStatus, setSuccessStatus] = useState<'none' | 'pending_email' | 'complete'>('none');
+  const [successStatus, setSuccessStatus] = useState<
+    "none" | "pending_email" | "complete"
+  >("none");
   const navigate = useNavigate();
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
@@ -47,7 +67,12 @@ const SignupPage: React.FC = () => {
       setError("비밀번호 확인이 일치하지 않습니다.");
       return false;
     }
-    if (!formData.name || !formData.student_id || !formData.department || !formData.nationality) {
+    if (
+      !formData.name ||
+      !formData.student_id ||
+      !formData.department ||
+      !formData.nationality
+    ) {
       setError("모든 필수 항목을 입력해주세요.");
       return false;
     }
@@ -56,17 +81,16 @@ const SignupPage: React.FC = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading) return; // 중복 클릭 방지
+    if (loading) return;
 
     setError(null);
-    setSuccessStatus('none');
+    setSuccessStatus("none");
 
     if (!validate()) return;
 
     setLoading(true);
 
     try {
-      console.log("Signup attempting for:", formData.email);
       const { data, error: signupError } = await supabase.auth.signUp({
         email: formData.email,
         password: formData.password,
@@ -78,19 +102,22 @@ const SignupPage: React.FC = () => {
             nationality: formData.nationality,
             role: formData.role,
           },
-          emailRedirectTo: window.location.origin + '/auth/callback',
+          emailRedirectTo: window.location.origin + "/auth/callback",
         },
       });
 
       if (signupError) {
-        console.error("Signup Error Status:", signupError.status);
-        console.error("Signup Error Message:", signupError.message);
-
-        // Supabase 에러 메시지/상태 코드별 한국어 처리
-        if (signupError.status === 429 || signupError.message.includes("rate limit")) {
-          setError("인증 메일 발송 한도에 도달했습니다. 잠시 후(약 1시간 뒤) 다시 시도해주세요.");
+        if (
+          signupError.status === 429 ||
+          signupError.message.includes("rate limit")
+        ) {
+          setError(
+            "인증 메일 발송 한도에 도달했습니다. 잠시 후(약 1시간 뒤) 다시 시도해주세요.",
+          );
         } else if (signupError.message.includes("User already registered")) {
-          setError("이미 가입된 이메일입니다. 로그인하거나 비밀번호 찾기를 이용해주세요.");
+          setError(
+            "이미 가입된 이메일입니다. 로그인하거나 비밀번호 찾기를 이용해주세요.",
+          );
         } else {
           setError(`회원가입 중 오류가 발생했습니다: ${signupError.message}`);
         }
@@ -101,25 +128,23 @@ const SignupPage: React.FC = () => {
         throw new Error("유저 생성에 실패했습니다.");
       }
 
-      // identities가 비어있으면 이미 존재하는 유저일 가능성 (Supabase 보안 설정에 따라 다름)
       const isNewUser = data.user.identities && data.user.identities.length > 0;
-      
+
       if (!isNewUser) {
-        setError("이미 가입된 이메일이거나 처리 중인 계정입니다. 메일함을 확인해주세요.");
+        setError(
+          "이미 가입된 이메일이거나 처리 중인 계정입니다. 메일함을 확인해주세요.",
+        );
         return;
       }
 
       if (data.session) {
-        setSuccessStatus('complete');
-        console.log("Signup success! Navigating to home immediately.");
-        // 약간의 딜레이(1초)만 주고 바로 이동하여 사용자 혼란 최소화
+        setSuccessStatus("complete");
         setTimeout(() => {
           navigate("/", { replace: true });
         }, 1000);
       } else {
-        setSuccessStatus('pending_email');
+        setSuccessStatus("pending_email");
       }
-      
     } catch (err: any) {
       setError(err.message || "알 수 없는 오류가 발생했습니다.");
     } finally {
@@ -127,18 +152,30 @@ const SignupPage: React.FC = () => {
     }
   };
 
-  if (successStatus !== 'none') {
+  if (successStatus !== "none") {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center px-4">
         <div className="max-w-md w-full bg-white rounded-3xl shadow-xl shadow-slate-200/60 p-10 border border-slate-100 text-center">
           <div className="flex justify-center mb-6">
-            <div className={`p-4 rounded-full ${successStatus === 'complete' ? 'bg-green-100 text-green-600' : 'bg-blue-100 text-blue-600'}`}>
-              {successStatus === 'complete' ? <CheckCircle2 className="w-12 h-12" /> : <Mail className="w-12 h-12" />}
+            <div
+              className={`p-4 rounded-full ${
+                successStatus === "complete"
+                  ? "bg-green-100 text-green-600"
+                  : "bg-blue-100 text-blue-600"
+              }`}
+            >
+              {successStatus === "complete" ? (
+                <CheckCircle2 className="w-12 h-12" />
+              ) : (
+                <Mail className="w-12 h-12" />
+              )}
             </div>
           </div>
-          
+
           <h2 className="text-2xl font-bold text-gray-900 mb-4">
-            {successStatus === 'complete' ? '회원가입 완료!' : '인증 메일을 보냈습니다'}
+            {successStatus === "complete"
+              ? "회원가입 완료!"
+              : "인증 메일을 보냈습니다"}
           </h2>
 
           <div className="space-y-4">
@@ -148,7 +185,10 @@ const SignupPage: React.FC = () => {
             </p>
             <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl text-sm text-blue-700 flex items-start gap-3 text-left">
               <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
-              <p>인증이 완료되어야 로그인이 가능합니다. 메일이 오지 않았다면 스팸 메일함을 확인해주세요.</p>
+              <p>
+                인증이 완료되어야 로그인이 가능합니다. 메일이 오지 않았다면 스팸
+                메일함을 확인해주세요.
+              </p>
             </div>
           </div>
 
@@ -187,9 +227,10 @@ const SignupPage: React.FC = () => {
 
         <form onSubmit={handleSignup} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* 이메일 */}
             <div className="space-y-1.5">
-              <label className="block text-sm font-bold text-gray-700 ml-1">이메일 *</label>
+              <label className="block text-sm font-bold text-gray-700 ml-1">
+                이메일 *
+              </label>
               <div className="relative">
                 <Mail className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                 <input
@@ -204,9 +245,10 @@ const SignupPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 이름 */}
             <div className="space-y-1.5">
-              <label className="block text-sm font-bold text-gray-700 ml-1">이름 *</label>
+              <label className="block text-sm font-bold text-gray-700 ml-1">
+                이름 *
+              </label>
               <div className="relative">
                 <User className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                 <input
@@ -221,9 +263,10 @@ const SignupPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 비밀번호 */}
             <div className="space-y-1.5">
-              <label className="block text-sm font-bold text-gray-700 ml-1">비밀번호 *</label>
+              <label className="block text-sm font-bold text-gray-700 ml-1">
+                비밀번호 *
+              </label>
               <div className="relative">
                 <Lock className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                 <input
@@ -236,22 +279,43 @@ const SignupPage: React.FC = () => {
                   required
                 />
               </div>
-              {/* 비밀번호 규칙 안내 */}
+
               <div className="flex flex-col gap-1 mt-2 ml-1">
-                <div className={`flex items-center gap-1.5 text-xs ${passwordRules.length ? 'text-green-600 font-bold' : 'text-gray-400'}`}>
-                  {passwordRules.length ? <Check className="w-3 h-3" /> : <div className="w-3 h-3 border border-gray-300 rounded-full" />}
+                <div
+                  className={`flex items-center gap-1.5 text-xs ${
+                    passwordRules.length
+                      ? "text-green-600 font-bold"
+                      : "text-gray-400"
+                  }`}
+                >
+                  {passwordRules.length ? (
+                    <Check className="w-3 h-3" />
+                  ) : (
+                    <div className="w-3 h-3 border border-gray-300 rounded-full" />
+                  )}
                   8자 이상 입력
                 </div>
-                <div className={`flex items-center gap-1.5 text-xs ${passwordRules.specialChar ? 'text-green-600 font-bold' : 'text-gray-400'}`}>
-                  {passwordRules.specialChar ? <Check className="w-3 h-3" /> : <div className="w-3 h-3 border border-gray-300 rounded-full" />}
+                <div
+                  className={`flex items-center gap-1.5 text-xs ${
+                    passwordRules.specialChar
+                      ? "text-green-600 font-bold"
+                      : "text-gray-400"
+                  }`}
+                >
+                  {passwordRules.specialChar ? (
+                    <Check className="w-3 h-3" />
+                  ) : (
+                    <div className="w-3 h-3 border border-gray-300 rounded-full" />
+                  )}
                   특수문자 포함 (!@#$%^ 등)
                 </div>
               </div>
             </div>
 
-            {/* 비밀번호 확인 */}
             <div className="space-y-1.5">
-              <label className="block text-sm font-bold text-gray-700 ml-1">비밀번호 확인 *</label>
+              <label className="block text-sm font-bold text-gray-700 ml-1">
+                비밀번호 확인 *
+              </label>
               <div className="relative">
                 <ShieldCheck className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                 <input
@@ -266,9 +330,10 @@ const SignupPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 학번 */}
             <div className="space-y-1.5">
-              <label className="block text-sm font-bold text-gray-700 ml-1">학번 *</label>
+              <label className="block text-sm font-bold text-gray-700 ml-1">
+                학번 *
+              </label>
               <div className="relative">
                 <Hash className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                 <input
@@ -283,54 +348,69 @@ const SignupPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 학과 */}
             <div className="space-y-1.5">
-              <label className="block text-sm font-bold text-gray-700 ml-1">학과 *</label>
+              <label className="block text-sm font-bold text-gray-700 ml-1">
+                학과 *
+              </label>
               <div className="relative">
-                <BookOpen className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
+                <BookOpen className="absolute left-4 top-3.5 w-5 h-5 text-gray-400 z-10" />
+                <select
                   name="department"
-                  placeholder="소프트웨어학과"
                   value={formData.department}
                   onChange={handleChange}
-                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                  className="w-full pl-12 pr-10 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all appearance-none bg-white"
                   required
-                />
+                >
+                  <option value="">학과를 선택하세요</option>
+                  {DEPARTMENTS.map((dept: string) => (
+                    <option key={dept} value={dept}>
+                      {dept}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            {/* 국적 */}
             <div className="space-y-1.5">
-              <label className="block text-sm font-bold text-gray-700 ml-1">국적 *</label>
+              <label className="block text-sm font-bold text-gray-700 ml-1">
+                국적 *
+              </label>
               <div className="relative">
-                <Flag className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
+                <Flag className="absolute left-4 top-3.5 w-5 h-5 text-gray-400 z-10" />
+                <select
                   name="nationality"
-                  placeholder="Korea, USA, etc."
                   value={formData.nationality}
                   onChange={handleChange}
-                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                  className="w-full pl-12 pr-10 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all appearance-none bg-white"
                   required
-                />
+                >
+                  <option value="">국적을 선택하세요</option>
+                  {NATIONALITIES.map((nat) => (
+                    <option key={nat.value} value={nat.value}>
+                      {nat.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            {/* 역할 */}
             <div className="space-y-1.5">
-              <label className="block text-sm font-bold text-gray-700 ml-1">역할 *</label>
+              <label className="block text-sm font-bold text-gray-700 ml-1">
+                역할 *
+              </label>
               <div className="relative">
-                <User className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
+                <User className="absolute left-4 top-3.5 w-5 h-5 text-gray-400 z-10" />
                 <select
                   name="role"
                   value={formData.role}
                   onChange={handleChange}
-                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all appearance-none"
+                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all appearance-none bg-white"
                   required
                 >
                   <option value="korean">한국인 학생 (Korean)</option>
-                  <option value="international">외국인 유학생 (International)</option>
+                  <option value="international">
+                    외국인 유학생 (International)
+                  </option>
                 </select>
               </div>
             </div>
@@ -355,7 +435,10 @@ const SignupPage: React.FC = () => {
         <div className="mt-8 text-center pt-6 border-t border-gray-50">
           <p className="text-sm text-gray-500">
             이미 계정이 있으신가요?{" "}
-            <Link to="/login" className="text-primary font-bold hover:underline">
+            <Link
+              to="/login"
+              className="text-primary font-bold hover:underline"
+            >
               로그인하기
             </Link>
           </p>
