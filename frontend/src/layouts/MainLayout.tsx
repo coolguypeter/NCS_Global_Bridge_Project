@@ -1,5 +1,6 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
+import ScheduleChatbotButton from '../components/chat/ScheduleChatbotButton';
 import Navbar from '../components/layout/Navbar';
 
 const MainLayout: React.FC = () => {
@@ -15,6 +16,7 @@ const MainLayout: React.FC = () => {
           <p className="mt-2 text-xs text-slate-400 font-medium tracking-wide uppercase">한신대학교 내국인 및 외국인 유학생 교류 플랫폼</p>
         </div>
       </footer>
+      <ScheduleChatbotButton />
     </div>
   );
 };
