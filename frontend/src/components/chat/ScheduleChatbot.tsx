@@ -13,6 +13,7 @@ const starterMessage: ScheduleChatbotMessage = {
 
 const suggestions = [
   "전체 일정 알려줘",
+  "지난 일정 포함해서 알려줘",
   "금일 일정 알려줘",
   "축구 모임 일정 알려줘",
 ];

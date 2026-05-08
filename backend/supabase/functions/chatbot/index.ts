@@ -87,6 +87,8 @@ const SCHEDULE_SYSTEM_PROMPT = `
 [지원 기능]
 1. 전체 일정 출력
 - 사용자가 "전체 일정", "모든 일정", "일정 알려줘"처럼 물으면 제공된 모든 번개모임/소모임 채팅방에서 일정 후보를 찾아 출력한다.
+- 기본 조회에서는 기준 현재 시각보다 이전인 지난 일정은 출력하지 않는다.
+- 사용자가 "지난 일정 포함", "이전 일정 포함", "과거 일정 포함"처럼 명시한 경우에만 지난 일정도 함께 출력한다.
 
 2. 특정 요일별 출력
 - 사용자가 "금일", "오늘", "월요일", "이번 주 토요일", "내일"처럼 날짜나 요일을 지정하면 해당 조건과 관련된 일정만 출력한다.
@@ -412,6 +414,35 @@ function formatToday() {
   }).format(new Date());
 }
 
+function formatNow(value = new Date()) {
+  return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    weekday: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(value);
+}
+
+function isPastDateTime(value?: string | null, referenceNow = new Date()) {
+  if (!value) return false;
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+
+  return date.getTime() < referenceNow.getTime();
+}
+
+function shouldIncludePastSchedules(question: string) {
+  const normalized = normalizeText(question);
+  return /(지난|이전|과거|예전|완료|종료|지나간).*(일정|약속|모임)|((일정|약속|모임).*(지난|이전|과거|예전|완료|종료|지나간))/.test(
+    normalized,
+  );
+}
+
 function getRoomTitle(room: ChatRoom, meetups: MeetupRow[], clubs: ClubRow[]) {
   const meetup = meetups.find((item) => item.chat_room_id === room.id);
   const club = clubs.find((item) => item.chat_room_id === room.id);
@@ -541,6 +572,8 @@ function formatScheduleCandidateSummary(params: {
   messagesByRoom: Map<string, ChatMessage[]>;
   profiles: PublicProfile[];
   currentUserId: string;
+  includePastSchedules: boolean;
+  referenceNow: Date;
 }) {
   const profileMap = new Map(
     params.profiles.map((profile) => [profile.id, profile.nickname || "사용자"]),
@@ -552,7 +585,11 @@ function formatScheduleCandidateSummary(params: {
     const meetup = params.meetups.find((item) => item.chat_room_id === room.id);
     const messages = params.messagesByRoom.get(room.id) || [];
 
-    if (meetup?.meeting_at || meetup?.location) {
+    const shouldShowOfficialSchedule =
+      meetup &&
+      (params.includePastSchedules || !isPastDateTime(meetup.meeting_at, params.referenceNow));
+
+    if (shouldShowOfficialSchedule && (meetup.meeting_at || meetup.location)) {
       lines.push(
         `[${roomTitle}] 공식 일정 후보: ${formatKoreanDateTime(meetup.meeting_at)} / 장소: ${
           meetup.location || "미정"
@@ -586,6 +623,8 @@ function formatRoomContext(params: {
   profiles: PublicProfile[];
   participantNames: string[];
   currentUserId: string;
+  includePastSchedules: boolean;
+  referenceNow: Date;
 }) {
   const { room, meetups, clubs, messages, profiles, participantNames, currentUserId } = params;
   const roomTitle = getRoomTitle(room, meetups, clubs);
@@ -594,13 +633,20 @@ function formatRoomContext(params: {
   const profileMap = new Map(
     profiles.map((profile) => [profile.id, profile.nickname || "사용자"]),
   );
+  const shouldShowOfficialSchedule =
+    meetup &&
+    (params.includePastSchedules || !isPastDateTime(meetup.meeting_at, params.referenceNow));
 
   const metadata = meetup
     ? [
         "종류: 번개모임",
         `모임명: ${roomTitle}`,
-        `공식 일정: ${formatKoreanDateTime(meetup.meeting_at)}`,
-        `공식 장소: ${meetup.location || "미정"}`,
+        `공식 일정: ${
+          shouldShowOfficialSchedule
+            ? formatKoreanDateTime(meetup.meeting_at)
+            : "지난 일정이라 기본 조회 제외"
+        }`,
+        `공식 장소: ${shouldShowOfficialSchedule ? meetup.location || "미정" : "지난 일정이라 기본 조회 제외"}`,
         `목적: ${meetup.purpose || "미정"}`,
         `언어: ${meetup.language || "미정"}`,
         `설명: ${meetup.description || ""}`,
@@ -644,6 +690,8 @@ function buildGeminiPrompt(params: {
   participantNamesByRoom: Map<string, string[]>;
   currentUserId: string;
   isPartial: boolean;
+  includePastSchedules: boolean;
+  referenceNow: Date;
 }) {
   const scheduleCandidateSummary = formatScheduleCandidateSummary({
     rooms: params.rooms,
@@ -652,6 +700,8 @@ function buildGeminiPrompt(params: {
     messagesByRoom: params.messagesByRoom,
     profiles: params.profiles,
     currentUserId: params.currentUserId,
+    includePastSchedules: params.includePastSchedules,
+    referenceNow: params.referenceNow,
   });
   const roomContexts = params.rooms
     .map((room) =>
@@ -663,18 +713,24 @@ function buildGeminiPrompt(params: {
         profiles: params.profiles,
         participantNames: params.participantNamesByRoom.get(room.id) || [],
         currentUserId: params.currentUserId,
+        includePastSchedules: params.includePastSchedules,
+        referenceNow: params.referenceNow,
       }),
     )
     .join("\n---\n");
 
   return `
 기준 날짜: ${formatToday()}
+기준 현재 시각: ${formatNow(params.referenceNow)}
+지난 일정 포함 여부: ${params.includePastSchedules ? "포함" : "미포함"}
 
 사용자 질문:
 ${params.question}
 
 질문 해석 보조:
 - "금일"은 "오늘"과 동일하다.
+- 지난 일정 포함 여부가 "미포함"이면 기준 현재 시각보다 이전인 일정은 출력하지 않는다.
+- 지난 일정 포함 여부가 "포함"이면 기준 현재 시각보다 이전인 일정도 함께 출력한다.
 
 현재 사용자:
 ${params.currentUserId || "확인 불가"}이며, 채팅 메시지에서는 "(나)"로 표시된다.
@@ -858,6 +914,8 @@ Deno.serve(async (req) => {
     const profiles = profilesResult.data;
     const finalIsPartial = isPartial || profilesResult.failed;
 
+    const referenceNow = new Date();
+    const includePastSchedules = shouldIncludePastSchedules(question);
     const prompt = buildGeminiPrompt({
       question,
       history: body.history,
@@ -869,6 +927,8 @@ Deno.serve(async (req) => {
       participantNamesByRoom: groupParticipantsByRoom(participants, profiles),
       currentUserId,
       isPartial: finalIsPartial,
+      includePastSchedules,
+      referenceNow,
     });
 
     const geminiAnswer = await askGemini(apiKey, model, SCHEDULE_SYSTEM_PROMPT, prompt);
