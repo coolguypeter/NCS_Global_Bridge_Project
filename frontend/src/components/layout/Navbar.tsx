@@ -67,7 +67,7 @@ const normalizeLanguage = (language: string | undefined): SupportedLanguage => {
 
 const Navbar: React.FC = () => {
   const { user, signOut } = useAuth();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -125,13 +125,13 @@ const Navbar: React.FC = () => {
   };
 
   const navItems = [
-    { label: "홈", path: "/", icon: Home },
-    { label: "친구 찾기", path: "/friends", icon: Users, protected: true },
-    { label: "내 친구", path: "/my-friends", icon: UserIcon, protected: true },
-    { label: "번개 모임", path: "/meetups", icon: Zap },
-    { label: "소모임", path: "/clubs", icon: Compass },
+    { label: t("navbar.home"), path: "/", icon: Home },
+    { label: t("navbar.findFriends"), path: "/friends", icon: Users, protected: true },
+    { label: t("navbar.myFriends"), path: "/my-friends", icon: UserIcon, protected: true },
+    { label: t("navbar.meetups"), path: "/meetups", icon: Zap },
+    { label: t("navbar.clubs"), path: "/clubs", icon: Compass },
     {
-      label: "채팅",
+      label: t("navbar.chat"),
       path: "/chat",
       icon: MessageSquare,
       protected: true,
