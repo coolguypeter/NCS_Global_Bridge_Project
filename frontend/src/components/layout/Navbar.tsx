@@ -101,7 +101,7 @@ const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex justify-between items-center h-16 sm:h-20">
           {/* Logo - Hanshin Global Bridge 한 줄 배치 */}
-          <Link to="/" className="flex items-center gap-3 group">
+          <Link to="/" className="flex items-center gap-3 group notranslate" translate="no">
             <div className="w-10 h-10 sm:w-11 sm:h-11 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-200 transition-all duration-300 group-hover:scale-105 group-hover:rotate-3">
               <Globe2 className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
             </div>
