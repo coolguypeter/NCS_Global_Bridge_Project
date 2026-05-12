@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   Home,
   Users,
@@ -10,18 +11,67 @@ import {
   Menu,
   X,
   Compass,
-  MapPin,
   Zap,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { languageStorageKey, supportedLanguages, type SupportedLanguage } from "../../i18n";
 import NotificationBell from "./NotificationBell";
 import { chatService } from "../../services/chatService";
 
+const languageOptions: Array<{
+  code: SupportedLanguage;
+  flagSrc: string;
+  label: string;
+}> = [
+  {
+    code: "ko",
+    flagSrc: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1f0-1f1f7.svg",
+    label: "한국어",
+  },
+  {
+    code: "en",
+    flagSrc: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1fa-1f1f8.svg",
+    label: "English",
+  },
+  {
+    code: "vi",
+    flagSrc: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1fb-1f1f3.svg",
+    label: "Tiếng Việt",
+  },
+  {
+    code: "uz",
+    flagSrc: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1fa-1f1ff.svg",
+    label: "Oʻzbekcha",
+  },
+];
+
+const LanguageFlag: React.FC<{
+  src: string;
+}> = ({ src }) => (
+  <img
+    src={src}
+    alt=""
+    aria-hidden="true"
+    className="h-4 w-4 shrink-0"
+    loading="lazy"
+  />
+);
+
+const normalizeLanguage = (language: string | undefined): SupportedLanguage => {
+  if (supportedLanguages.includes(language as SupportedLanguage)) {
+    return language as SupportedLanguage;
+  }
+
+  return "ko";
+};
+
 const Navbar: React.FC = () => {
   const { user, signOut } = useAuth();
+  const { i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
 
   // 채팅 안 읽은 개수 업데이트
@@ -90,10 +140,25 @@ const Navbar: React.FC = () => {
   ];
 
   const filteredItems = navItems.filter((item) => !item.protected || user);
+  const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language);
+  const currentLanguageOption =
+    languageOptions.find((option) => option.code === currentLanguage) ??
+    languageOptions[0];
 
   const isActive = (path: string) => {
     if (path === "/" && location.pathname !== "/") return false;
     return location.pathname.startsWith(path);
+  };
+
+  const handleLanguageChange = (code: SupportedLanguage) => {
+    try {
+      window.localStorage.setItem(languageStorageKey, code);
+    } catch {
+      // Keep language switching usable even if storage is unavailable.
+    }
+
+    void i18n.changeLanguage(code);
+    setIsLanguageMenuOpen(false);
   };
 
   return (
@@ -141,6 +206,45 @@ const Navbar: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsLanguageMenuOpen((isOpen) => !isOpen)}
+                className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-100 bg-white px-2 text-xs font-bold text-slate-600 shadow-sm transition-all hover:border-blue-100 hover:text-blue-600 sm:px-3"
+                aria-haspopup="menu"
+                aria-expanded={isLanguageMenuOpen}
+              >
+                <LanguageFlag src={currentLanguageOption.flagSrc} />
+                <span className="max-w-[72px] truncate sm:max-w-none">
+                  {currentLanguageOption.label}
+                </span>
+              </button>
+              {isLanguageMenuOpen && (
+                <div className="absolute right-0 z-[120] mt-2 w-44 overflow-hidden rounded-xl border border-slate-100 bg-white py-1 shadow-xl shadow-slate-200/70">
+                  {languageOptions.map((option) => {
+                    const isSelected = option.code === currentLanguage;
+
+                    return (
+                      <button
+                        key={option.code}
+                        type="button"
+                        onClick={() => handleLanguageChange(option.code)}
+                        className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-bold transition-all ${
+                          isSelected
+                            ? "bg-blue-50 text-blue-600"
+                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        }`}
+                        role="menuitemradio"
+                        aria-checked={isSelected}
+                      >
+                        <LanguageFlag src={option.flagSrc} />
+                        <span>{option.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
             {user ? (
               <>
                 <NotificationBell />

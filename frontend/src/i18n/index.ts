@@ -10,6 +10,23 @@ export const supportedLanguages = ["ko", "en", "vi", "uz"] as const;
 
 export type SupportedLanguage = (typeof supportedLanguages)[number];
 
+export const languageStorageKey = "hanshin-global-bridge-language";
+
+const getInitialLanguage = (): SupportedLanguage => {
+  if (typeof window === "undefined") return "ko";
+
+  try {
+    const storedLanguage = window.localStorage.getItem(languageStorageKey);
+    if (supportedLanguages.includes(storedLanguage as SupportedLanguage)) {
+      return storedLanguage as SupportedLanguage;
+    }
+  } catch {
+    return "ko";
+  }
+
+  return "ko";
+};
+
 export const resources = {
   ko: { common: ko },
   en: { common: en },
@@ -19,7 +36,7 @@ export const resources = {
 
 i18n.use(initReactI18next).init({
   resources,
-  lng: "ko",
+  lng: getInitialLanguage(),
   fallbackLng: "ko",
   defaultNS: "common",
   ns: ["common"],
