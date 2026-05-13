@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Users, Globe, ChevronRight, User, Loader2, Compass, Clock, AlertTriangle } from 'lucide-react';
 import type { Club } from '../../types/club';
@@ -13,6 +14,7 @@ interface ClubCardProps {
 
 const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -29,27 +31,27 @@ const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
 
   const handleAction = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!currentUserId) return alert('로그인이 필요합니다.');
+    if (!currentUserId) return alert(t('clubs.card.alerts.loginRequired'));
     setLoading(true);
     try {
       if (isMember) {
         if (isOwner) navigate(`/clubs/${club.id}`);
-        else if (window.confirm('소모임에서 탈퇴하시겠습니까?')) await clubService.leaveClub(club.id);
+        else if (window.confirm(t('clubs.card.alerts.leaveConfirm'))) await clubService.leaveClub(club.id);
       } else if (isPending) {
-        if (window.confirm('가입 요청을 취소하시겠습니까?')) await clubService.cancelJoinRequest(club.id);
+        if (window.confirm(t('clubs.card.alerts.cancelRequestConfirm'))) await clubService.cancelJoinRequest(club.id);
       } else {
-        if (isFull) throw new Error('정원이 찼습니다.');
+        if (isFull) throw new Error(t('clubs.card.alerts.full'));
         await clubService.requestJoinClub(club.id);
-        alert('가입 신청을 보냈습니다. 방장의 승인을 기다려주세요!');
+        alert(t('clubs.card.alerts.requestSent'));
       }
       onUpdate?.();
     } catch (err: any) { alert(err.message); }
     finally { setLoading(false); }
   };
 
-  const status = club.status === 'recruiting' ? { label: '모집중', color: 'bg-emerald-50 text-emerald-600' } : 
-                 club.status === 'active' ? { label: '활동중', color: 'bg-blue-50 text-blue-600' } : 
-                 { label: '모집완료', color: 'bg-slate-100 text-slate-500' };
+  const status = club.status === 'recruiting' ? { label: t('clubs.card.status.recruiting'), color: 'bg-emerald-50 text-emerald-600' } :
+                 club.status === 'active' ? { label: t('clubs.card.status.active'), color: 'bg-blue-50 text-blue-600' } :
+                 { label: t('clubs.card.status.closed'), color: 'bg-slate-100 text-slate-500' };
 
   return (
     <>
@@ -71,7 +73,7 @@ const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
                   setIsReportModalOpen(true);
                 }}
                 className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
-                title="신고하기"
+                title={t('clubs.card.reportTitle')}
               >
                 <AlertTriangle className="w-4 h-4" />
               </button>
@@ -92,7 +94,7 @@ const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
                 {club.owner?.profile_image_url ? <img src={club.owner.profile_image_url} alt="" className="w-full h-full object-cover" /> : <User className="w-5 h-5 text-slate-300" />}
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-700">{club.owner?.name || '사용자'}</p>
+                <p className="text-sm font-bold text-slate-700">{club.owner?.name || t('clubs.card.fallbackOwner')}</p>
                 <p className="text-[10px] text-slate-400 font-medium">{club.owner?.department}</p>
               </div>
             </div>
@@ -101,7 +103,7 @@ const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
         </div>
         <button onClick={handleAction} disabled={loading || (!isMember && !isPending && isFull)} className={`w-full py-5 text-sm font-extrabold transition-all flex items-center justify-center gap-2
             ${isMember ? 'bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-600' : isPending ? 'bg-yellow-50 text-yellow-600' : 'bg-blue-600 text-white hover:bg-blue-700'}`}>
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : isMember ? (isOwner ? '방장 (관리)' : '탈퇴하기') : isPending ? <><Clock className="w-4 h-4" /> 승인 대기중 (취소)</> : '가입 요청하기'}
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : isMember ? (isOwner ? t('clubs.card.actions.owner') : t('clubs.card.actions.leave')) : isPending ? <><Clock className="w-4 h-4" /> {t('clubs.card.actions.pending')}</> : t('clubs.card.actions.request')}
         </button>
       </div>
 
@@ -110,7 +112,7 @@ const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
         isOpen={isReportModalOpen} 
         onClose={() => setIsReportModalOpen(false)} 
         targetName={club.name} 
-        targetType="소모임"
+        targetType={t('clubs.card.reportTargetType')}
       />
     </>
   );

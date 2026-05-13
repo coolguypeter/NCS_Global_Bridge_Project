@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Calendar, Clock, MapPin, Users, Globe, Zap, Loader2, MessageSquare, User, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Meetup } from '../../types/meetup';
@@ -13,6 +14,7 @@ interface MeetupCardProps {
 
 const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -33,19 +35,19 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
 
   const handleAction = async () => {
     if (!currentUserId) {
-      alert('로그인이 필요합니다.');
+      alert(t('meetups.card.alerts.loginRequired'));
       return;
     }
     
     setLoading(true);
     try {
       if (isJoined) {
-        if (isExpired) throw new Error('이미 시작된 모임은 취소할 수 없습니다.');
-        if (isHost) throw new Error('호스트는 참여를 취소할 수 없습니다.');
+        if (isExpired) throw new Error(t('meetups.card.alerts.alreadyStarted'));
+        if (isHost) throw new Error(t('meetups.card.alerts.hostCannotCancel'));
         await meetupService.leaveMeetup(meetup.id);
       } else {
-        if (isExpired) throw new Error('종료된 모임입니다.');
-        if (isFull) throw new Error('정원이 찼습니다.');
+        if (isExpired) throw new Error(t('meetups.card.alerts.ended'));
+        if (isFull) throw new Error(t('meetups.card.alerts.full'));
         await meetupService.joinMeetup(meetup.id);
       }
       onUpdate?.();
@@ -60,14 +62,14 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
     if (meetup.chat_room_id) {
       navigate(`/chat?roomId=${meetup.chat_room_id}`);
     } else {
-      alert('이 모임은 채팅방 기능 도입 전에 생성되어 채팅방이 존재하지 않습니다.\n새로운 모임부터 채팅방이 자동으로 생성됩니다.');
+      alert(t('meetups.card.alerts.noChatRoom'));
     }
   };
 
   const getStatus = () => {
-    if (isExpired) return { label: '종료', color: 'bg-slate-100 text-slate-500' };
-    if (isFull) return { label: '모집완료', color: 'bg-red-50 text-red-600' };
-    return { label: '모집중', color: 'bg-emerald-50 text-emerald-600' };
+    if (isExpired) return { label: t('meetups.card.status.ended'), color: 'bg-slate-100 text-slate-500' };
+    if (isFull) return { label: t('meetups.card.status.full'), color: 'bg-red-50 text-red-600' };
+    return { label: t('meetups.card.status.recruiting'), color: 'bg-emerald-50 text-emerald-600' };
   };
 
   const status = getStatus();
@@ -91,7 +93,7 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
                   setIsReportModalOpen(true);
                 }}
                 className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
-                title="신고하기"
+                title={t('meetups.card.reportTitle')}
               >
                 <AlertTriangle className="w-4 h-4" />
               </button>
@@ -134,7 +136,7 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
             </div>
             <div className="flex flex-col">
               <p className="text-sm font-bold text-slate-700">
-                {meetup.host?.nickname || '익명 사용자'}
+                {meetup.host?.nickname || t('meetups.card.fallbackHost')}
               </p>
               {meetup.host?.department && (
                 <p className="text-[10px] text-slate-400 font-bold tracking-tight uppercase">
@@ -162,7 +164,7 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
               ${meetup.chat_room_id ? 'bg-emerald-500 hover:bg-emerald-600 border-emerald-600/10' : 'bg-slate-400 hover:bg-slate-500 border-slate-500/10'}`}
           >
             <MessageSquare className="w-4 h-4" />
-            {meetup.chat_room_id ? '채팅방 입장하기' : '채팅 미지원 모임'}
+            {meetup.chat_room_id ? t('meetups.card.chat.enter') : t('meetups.card.chat.unsupported')}
           </button>
         )}
         <button 
@@ -175,7 +177,11 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
             }`}
         >
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-          {isJoined ? (isExpired ? '참여 완료' : '참여 취소하기') : (isExpired ? '종료된 모임' : (isFull ? '모집 완료' : '참여 신청하기'))}
+          {isJoined
+            ? (isExpired ? t('meetups.card.actions.completed') : t('meetups.card.actions.cancel'))
+            : (isExpired
+              ? t('meetups.card.actions.ended')
+              : (isFull ? t('meetups.card.actions.full') : t('meetups.card.actions.join')))}
         </button>
       </div>
 
@@ -183,7 +189,7 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
         isOpen={isReportModalOpen} 
         onClose={() => setIsReportModalOpen(false)} 
         targetName={meetup.title} 
-        targetType="모임"
+        targetType={t('meetups.card.reportTargetType')}
       />
     </div>
   );

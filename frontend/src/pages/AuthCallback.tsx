@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
 
 const AuthCallback: React.FC = () => {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('인증 정보를 확인 중입니다...');
+  const [message, setMessage] = useState(() => t('auth.callback.checking'));
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -18,7 +20,7 @@ const AuthCallback: React.FC = () => {
 
       if (error || errorCode) {
         setStatus('error');
-        setMessage(errorDescription || '인증 중 오류가 발생했습니다.');
+        setMessage(errorDescription || t('auth.callback.errors.failed'));
         return;
       }
 
@@ -33,7 +35,7 @@ const AuthCallback: React.FC = () => {
 
       if (session) {
         setStatus('success');
-        setMessage('이메일 인증이 완료되었습니다! 잠시 후 메인 페이지로 이동합니다.');
+        setMessage(t('auth.callback.success.emailVerified'));
         setTimeout(() => {
           navigate('/', { replace: true });
         }, 3000);
@@ -41,7 +43,7 @@ const AuthCallback: React.FC = () => {
         // 세션은 없지만 에러도 없는 경우 (이미 인증되었거나 다른 페이지에서 처리됨)
         // 일단 로그인 페이지로 유도
         setStatus('success');
-        setMessage('인증 확인 완료. 로그인 페이지로 이동합니다.');
+        setMessage(t('auth.callback.success.goToLogin'));
         setTimeout(() => {
           navigate('/login', { replace: true });
         }, 3000);
@@ -61,9 +63,9 @@ const AuthCallback: React.FC = () => {
         </div>
         
         <h2 className="text-2xl font-bold text-gray-900 mb-4">
-          {status === 'loading' && '인증 처리 중'}
-          {status === 'success' && '인증 성공'}
-          {status === 'error' && '인증 실패'}
+          {status === 'loading' && t('auth.callback.status.loading')}
+          {status === 'success' && t('auth.callback.status.success')}
+          {status === 'error' && t('auth.callback.status.error')}
         </h2>
         
         <p className="text-gray-600 leading-relaxed">
@@ -75,7 +77,7 @@ const AuthCallback: React.FC = () => {
             onClick={() => navigate('/login')}
             className="mt-8 btn-primary w-full py-4"
           >
-            로그인 페이지로 이동
+            {t('auth.callback.loginButton')}
           </button>
         )}
       </div>

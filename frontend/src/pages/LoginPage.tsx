@@ -1,16 +1,16 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Globe, Mail, Lock, AlertCircle, Loader2, Info } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 const LoginPage: React.FC = () => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const navigate = useNavigate();
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -26,12 +26,12 @@ const LoginPage: React.FC = () => {
       if (loginError) {
         // 특정 에러 메시지에 따라 더 친절한 안내 제공
         if (loginError.message.includes("Email not confirmed")) {
-          setInfo("이메일 인증이 완료되지 않았습니다. 메일함을 확인해주세요.");
+          setInfo(t("auth.login.messages.emailNotConfirmed"));
           setLoading(false);
           return;
         }
         if (loginError.message.includes("Invalid login credentials")) {
-          throw new Error("이메일 또는 비밀번호가 일치하지 않습니다.");
+          throw new Error(t("auth.login.messages.invalidCredentials"));
         }
         throw loginError;
       }
@@ -39,7 +39,7 @@ const LoginPage: React.FC = () => {
       console.log("Login Success:", data);
       window.location.replace("/");
     } catch (err: any) {
-      setError(err.message || "로그인 중 오류가 발생했습니다.");
+      setError(err.message || t("auth.login.messages.error"));
     } finally {
       setLoading(false);
     }
@@ -58,8 +58,8 @@ const LoginPage: React.FC = () => {
           Hanshin Global Bridge
         </h2>
         <p className="text-gray-500 mb-8 leading-relaxed text-center">
-          교내 국제교류 플랫폼에 <br />
-          로그인하고 시작해보세요.
+          {t("auth.login.descriptionLine1")} <br />
+          {t("auth.login.descriptionLine2")}
         </p>
 
         {error && (
@@ -79,13 +79,13 @@ const LoginPage: React.FC = () => {
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <label className="block text-sm font-bold text-gray-700 mb-1.5 ml-1">
-              이메일
+              {t("auth.login.emailLabel")}
             </label>
             <div className="relative">
               <Mail className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
               <input
                 type="email"
-                placeholder="email@example.com"
+                placeholder={t("auth.login.emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -97,20 +97,20 @@ const LoginPage: React.FC = () => {
           <div>
             <div className="flex justify-between items-center mb-1.5 ml-1">
               <label className="block text-sm font-bold text-gray-700">
-                비밀번호
+                {t("auth.login.passwordLabel")}
               </label>
               <Link
                 to="/forgot-password"
                 className="text-xs font-bold text-primary hover:underline"
               >
-                비밀번호를 잊으셨나요?
+                {t("auth.login.forgotPassword")}
               </Link>
             </div>
             <div className="relative">
               <Lock className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
               <input
                 type="password"
-                placeholder="••••••••"
+                placeholder={t("auth.login.passwordPlaceholder")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -127,23 +127,23 @@ const LoginPage: React.FC = () => {
             {loading ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
-              "로그인"
+              t("auth.login.submit")
             )}
           </button>
         </form>
 
         <div className="mt-8 text-center space-y-3">
           <p className="text-sm text-gray-500">
-            계정이 없으신가요?{" "}
+            {t("auth.login.noAccount")}{" "}
             <Link
               to="/signup"
               className="text-primary font-bold hover:underline"
             >
-              회원가입
+              {t("auth.login.signupLink")}
             </Link>
           </p>
           <div className="pt-6 border-t border-gray-50 text-xs text-gray-400">
-            <p>한신대학교 이메일(@hs.ac.kr) 사용을 권장합니다.</p>
+            <p>{t("auth.login.emailRecommendation")}</p>
           </div>
         </div>
       </div>

@@ -268,13 +268,13 @@ const Navbar: React.FC = () => {
                     )}
                   </div>
                   <span className="hidden sm:inline text-xs font-bold truncate max-w-[80px]">
-                    {user.user_metadata?.name || "내 프로필"}
+                    {user.user_metadata?.name || t("navbar.profile")}
                   </span>
                 </Link>
                 <button
                   onClick={handleSignOut}
                   className="p-2 sm:p-2.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
-                  title="로그아웃"
+                  title={t("navbar.logout")}
                 >
                   <LogOut className="w-5 h-5" />
                 </button>
@@ -285,13 +285,13 @@ const Navbar: React.FC = () => {
                   to="/login"
                   className="px-4 sm:px-5 py-2 sm:py-2.5 text-sm font-bold text-slate-600 hover:text-slate-900 transition-colors"
                 >
-                  로그인
+                  {t("navbar.login")}
                 </Link>
                 <Link
                   to="/signup"
                   className="px-4 sm:px-6 py-2 sm:py-2.5 bg-blue-600 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-100 hover:bg-blue-700 hover:-translate-y-0.5 transition-all"
                 >
-                  가입하기
+                  {t("navbar.signup")}
                 </Link>
               </div>
             )}

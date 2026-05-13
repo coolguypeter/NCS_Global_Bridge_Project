@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import ChatRoomList from '../components/chat/ChatRoomList';
 import ChatWindow from '../components/chat/ChatWindow';
@@ -9,6 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 const ChatPage: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [rooms, setRooms] = useState<ChatRoomDisplay[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState<string | undefined>(
@@ -63,7 +65,7 @@ const ChatPage: React.FC = () => {
   useEffect(() => {
     if (!user) return;
 
-    const subscription = chatService.subscribeToAllMessages(user.id, (payload) => {
+    const subscription = chatService.subscribeToAllMessages(user.id, (_payload) => {
       // 목록만 새로고침 (로딩 스피너 없이)
       fetchRooms(false);
     });
@@ -89,7 +91,7 @@ const ChatPage: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
         <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-4" />
-        <p className="text-slate-500 font-medium">채팅 목록을 불러오는 중입니다...</p>
+        <p className="text-slate-500 font-medium">{t('chat.page.loadingRooms')}</p>
       </div>
     );
   }
@@ -110,7 +112,7 @@ const ChatPage: React.FC = () => {
       </div>
       {!selectedRoomId && (
         <div className="sm:hidden mt-4 text-center text-xs text-gray-400">
-          채팅방을 선택하여 대화를 시작하세요.
+          {t('chat.page.selectRoomMobile')}
         </div>
       )}
     </div>

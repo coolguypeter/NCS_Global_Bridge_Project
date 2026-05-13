@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   User,
   MessageSquare,
@@ -19,17 +20,21 @@ import { friendService } from "../../services/friendService";
 import { chatService } from "../../services/chatService";
 import ReportModal from "../common/ReportModal";
 
-const formatStudentId = (studentId?: string | null): string => {
-  if (!studentId) return "학번 미입력";
+const formatStudentId = (
+  studentId: string | null | undefined,
+  missingLabel: string,
+  formatYear: (year: string) => string,
+): string => {
+  if (!studentId) return missingLabel;
 
   const numericId = String(studentId).replace(/[^0-9]/g, "");
 
   if (numericId.length >= 4) {
     const year = numericId.slice(2, 4);
-    return `${year}학번`;
+    return formatYear(year);
   }
 
-  return "학번 미입력";
+  return missingLabel;
 };
 
 interface FriendCardProps {
@@ -46,6 +51,7 @@ const FriendCard: React.FC<FriendCardProps> = ({
   hideSecondaryButton = false,
 }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [localLoading, setLocalLoading] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
@@ -55,7 +61,7 @@ const FriendCard: React.FC<FriendCardProps> = ({
 
   const handleChatStart = withAuth(async () => {
     if (status !== "already_friends") {
-      alert("친구인 사용자하고만 채팅을 시작할 수 있습니다.");
+      alert(t("friends.card.alerts.onlyFriendsChat"));
       return;
     }
 
@@ -69,7 +75,7 @@ const FriendCard: React.FC<FriendCardProps> = ({
         navigate(`/chat?roomId=${roomId}`);
       }
     } catch (err: any) {
-      alert("채팅방을 열 수 없습니다.");
+      alert(t("friends.card.alerts.chatOpenFailed"));
     } finally {
       setLocalLoading(false);
     }
@@ -83,7 +89,7 @@ const FriendCard: React.FC<FriendCardProps> = ({
       await friendService.sendFriendRequest(cardUser.id);
       onAction?.();
     } catch (err: any) {
-      alert(err.message || "요청을 보내지 못했습니다.");
+      alert(err.message || t("friends.card.alerts.requestFailed"));
     } finally {
       setLocalLoading(false);
     }
@@ -112,7 +118,7 @@ const FriendCard: React.FC<FriendCardProps> = ({
             disabled
             className="flex-grow flex items-center justify-center gap-2 py-3 bg-slate-50 text-slate-400 rounded-xl font-bold text-sm"
           >
-            <Check className="w-4 h-4" /> 요청됨
+            <Check className="w-4 h-4" /> {t("friends.card.status.requestSent")}
           </button>
         );
 
@@ -122,7 +128,7 @@ const FriendCard: React.FC<FriendCardProps> = ({
             disabled
             className="flex-grow flex items-center justify-center gap-2 py-3 bg-blue-50 text-blue-600 rounded-xl font-bold text-sm"
           >
-            <ArrowRight className="w-4 h-4" /> 요청 받음
+            <ArrowRight className="w-4 h-4" /> {t("friends.card.status.requestReceived")}
           </button>
         );
 
@@ -132,7 +138,7 @@ const FriendCard: React.FC<FriendCardProps> = ({
             disabled
             className="flex-grow flex items-center justify-center gap-2 py-3 bg-emerald-50 text-emerald-600 rounded-xl font-bold text-sm"
           >
-            친구
+            {t("friends.card.status.friend")}
           </button>
         );
 
@@ -142,7 +148,7 @@ const FriendCard: React.FC<FriendCardProps> = ({
             onClick={handleSendRequest}
             className="flex-grow flex items-center justify-center gap-2 py-3 bg-blue-50 text-blue-600 rounded-xl font-bold text-sm hover:bg-blue-100 transition-all active:scale-[0.98]"
           >
-            <UserPlus className="w-4 h-4" /> 친구 요청
+            <UserPlus className="w-4 h-4" /> {t("friends.card.actions.friendRequest")}
           </button>
         );
     }
@@ -182,12 +188,16 @@ const FriendCard: React.FC<FriendCardProps> = ({
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-slate-500">
                   <span className="flex items-center gap-1">
                     <School className="w-3 h-3 text-blue-500/70" />
-                    {cardUser.department || "학과 미지정"}
+                    {cardUser.department || t("friends.card.fallbackDepartment")}
                   </span>
                   <span className="w-px h-2 bg-slate-200 hidden sm:block"></span>
                   <span className="flex items-center gap-1">
                     <GraduationCap className="w-3 h-3 text-blue-500/70" />
-                    {formatStudentId(cardUser.student_id)}
+                    {formatStudentId(
+                      cardUser.student_id,
+                      t("friends.card.studentIdMissing"),
+                      (year) => t("friends.card.studentYear", { year }),
+                    )}
                   </span>
                 </div>
               </div>
@@ -197,7 +207,7 @@ const FriendCard: React.FC<FriendCardProps> = ({
               <button
                 onClick={() => setIsReportModalOpen(true)}
                 className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all shrink-0"
-                title="신고하기"
+                title={t("friends.card.reportTitle")}
               >
                 <AlertTriangle className="w-4 h-4" />
               </button>
@@ -228,7 +238,7 @@ const FriendCard: React.FC<FriendCardProps> = ({
                 onClick={handleChatStart}
                 className="flex items-center justify-center gap-2 bg-primary text-white py-3 rounded-xl font-bold text-sm hover:bg-primary-dark active:scale-[0.98] transition-all shadow-md shadow-primary/20"
               >
-                <MessageSquare className="w-4 h-4" /> 채팅
+                <MessageSquare className="w-4 h-4" /> {t("friends.card.actions.chat")}
               </button>
               {!hideSecondaryButton && getRequestButton()}
             </div>
@@ -240,7 +250,7 @@ const FriendCard: React.FC<FriendCardProps> = ({
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}
         targetName={cardUser.name}
-        targetType="사용자"
+        targetType={t("friends.card.reportTargetType")}
       />
     </>
   );

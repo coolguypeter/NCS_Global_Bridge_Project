@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlertTriangle, X } from 'lucide-react';
 
 interface ReportModalProps {
@@ -9,6 +10,7 @@ interface ReportModalProps {
 }
 
 const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, targetName, targetType }) => {
+  const { t } = useTranslation();
   const [reason, setReason] = useState('');
   const [description, setDescription] = useState('');
 
@@ -16,7 +18,7 @@ const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, targetName, 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    alert('신고가 접수되었습니다.');
+    alert(t('report.alerts.submitted'));
     handleClose();
   };
 
@@ -40,7 +42,7 @@ const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, targetName, 
           <div className="p-6 border-b border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-2 text-red-600 font-bold text-lg">
               <AlertTriangle className="w-5 h-5" />
-              {targetType} 신고
+              {t('report.title', { targetType })}
             </div>
             <button 
               type="button"
@@ -53,31 +55,31 @@ const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, targetName, 
           
           <div className="p-6 space-y-5">
             <div className="bg-red-50/50 p-4 rounded-2xl border border-red-100">
-              <p className="text-[11px] text-red-500 font-semibold uppercase mb-1">신고 대상</p>
+              <p className="text-[11px] text-red-500 font-semibold uppercase mb-1">{t('report.target')}</p>
               <p className="text-base font-bold text-slate-800">{targetName}</p>
             </div>
             
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700 ml-1">신고 사유</label>
+              <label className="text-sm font-semibold text-slate-700 ml-1">{t('report.reason')}</label>
               <select 
                 className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-red-500 transition-all appearance-none cursor-pointer"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 required
               >
-                <option value="">사유를 선택해주세요</option>
-                <option value="abuse">부적절한 언행 및 욕설</option>
-                <option value="spam">스팸 / 광고성 내용</option>
-                <option value="privacy">개인정보 노출 위험</option>
-                <option value="etc">기타</option>
+                <option value="">{t('report.reasons.placeholder')}</option>
+                <option value="abuse">{t('report.reasons.abuse')}</option>
+                <option value="spam">{t('report.reasons.spam')}</option>
+                <option value="privacy">{t('report.reasons.privacy')}</option>
+                <option value="etc">{t('report.reasons.etc')}</option>
               </select>
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700 ml-1">상세 설명</label>
+              <label className="text-sm font-semibold text-slate-700 ml-1">{t('report.description')}</label>
               <textarea 
                 className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm min-h-[120px] focus:outline-none focus:border-red-500 transition-all resize-none"
-                placeholder="구체적인 상황을 설명해주세요."
+                placeholder={t('report.descriptionPlaceholder')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 required
@@ -91,13 +93,13 @@ const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, targetName, 
               onClick={handleClose}
               className="flex-1 px-6 py-3.5 rounded-2xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors"
             >
-              취소
+              {t('report.cancel')}
             </button>
             <button 
               type="submit"
               className="flex-1 px-6 py-3.5 rounded-2xl bg-red-600 text-white font-semibold text-sm hover:bg-red-700 shadow-lg shadow-red-200 transition-all"
             >
-              제출하기
+              {t('report.submit')}
             </button>
           </div>
         </form>
