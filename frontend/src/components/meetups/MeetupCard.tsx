@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Meetup } from '../../types/meetup';
 import { meetupService } from '../../services/meetupService';
 import { supabase } from '../../lib/supabase';
+import { translateTexts } from '../../services/translationService';
 import ReportModal from '../common/ReportModal';
 
 interface MeetupCardProps {
@@ -14,10 +15,14 @@ interface MeetupCardProps {
 
 const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [translatedMeetupText, setTranslatedMeetupText] = useState({
+    title: meetup.title,
+    description: meetup.description,
+  });
   
   const meetingDate = new Date(meetup.meeting_at);
   const isExpired = meetingDate < new Date();
@@ -29,6 +34,31 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
       setCurrentUserId(data.user?.id || null);
     });
   }, []);
+
+  useEffect(() => {
+    let isActive = true;
+    const originalText = {
+      title: meetup.title,
+      description: meetup.description,
+    };
+
+    setTranslatedMeetupText(originalText);
+
+    translateTexts([originalText.title, originalText.description], i18n.language).then(
+      ([title, description]) => {
+        if (!isActive) return;
+
+        setTranslatedMeetupText({
+          title: title || originalText.title,
+          description: description || originalText.description,
+        });
+      },
+    );
+
+    return () => {
+      isActive = false;
+    };
+  }, [meetup.title, meetup.description, i18n.language]);
 
   const isJoined = meetup.participants?.some(p => p.user_id === currentUserId);
   const isHost = meetup.host_id === currentUserId;
@@ -102,7 +132,7 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
         </div>
 
         <h3 className="text-xl font-bold text-slate-900 mb-4 group-hover:text-blue-600 transition-colors line-clamp-2 min-h-[3.5rem]">
-          {meetup.title}
+          {translatedMeetupText.title}
         </h3>
 
         <div className="space-y-3 mb-8 text-slate-500">
@@ -185,10 +215,10 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
         </button>
       </div>
 
-      <ReportModal 
-        isOpen={isReportModalOpen} 
-        onClose={() => setIsReportModalOpen(false)} 
-        targetName={meetup.title} 
+      <ReportModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        targetName={translatedMeetupText.title}
         targetType={t('meetups.card.reportTargetType')}
       />
     </div>

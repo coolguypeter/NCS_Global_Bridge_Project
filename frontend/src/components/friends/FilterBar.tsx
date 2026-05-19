@@ -12,7 +12,7 @@ interface FilterBarProps {
   selectedStudentId: string;
   setSelectedStudentId: (studentId: string) => void;
   nationalities: { value: string; label: string }[];
-  departments: string[];
+  departments: { value: string; label: string }[];
   studentIds: string[];
   onReset: () => void;
 }
@@ -78,7 +78,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
           >
             <option value="">{t("friends.filter.allDepartments")}</option>
             {departments.map((dept) => (
-              <option key={dept} value={dept}>{dept}</option>
+              <option key={dept.value} value={dept.value}>{dept.label}</option>
             ))}
           </select>
 

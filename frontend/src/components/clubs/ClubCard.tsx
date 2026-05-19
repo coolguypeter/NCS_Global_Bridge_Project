@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Users, Globe, ChevronRight, User, Loader2, Compass, Clock, AlertTriangle } from 'lucide-react';
 import type { Club } from '../../types/club';
 import { clubService } from '../../services/clubService';
 import { supabase } from '../../lib/supabase';
+import { normalizeTranslationLanguage, translateTexts } from '../../services/translationService';
 import ReportModal from '../common/ReportModal';
 
 interface ClubCardProps {
@@ -14,14 +15,50 @@ interface ClubCardProps {
 
 const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [translatedClubText, setTranslatedClubText] = useState({
+    name: club.name,
+    description: club.description,
+  });
+  const translationRequestId = useRef(0);
+  const currentLanguage = normalizeTranslationLanguage(i18n.resolvedLanguage || i18n.language);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id || null));
   }, []);
+
+  useEffect(() => {
+    const requestId = ++translationRequestId.current;
+    const requestedLanguage = currentLanguage;
+    const originalText = {
+      name: club.name,
+      description: club.description,
+    };
+
+    setTranslatedClubText(originalText);
+
+    if (requestedLanguage === 'ko') {
+      return;
+    }
+
+    translateTexts([originalText.name, originalText.description], requestedLanguage).then(
+      ([name, description]) => {
+        const activeLanguage = normalizeTranslationLanguage(i18n.resolvedLanguage || i18n.language);
+
+        if (translationRequestId.current !== requestId || activeLanguage !== requestedLanguage) {
+          return;
+        }
+
+        setTranslatedClubText({
+          name: name || originalText.name,
+          description: description || originalText.description,
+        });
+      },
+    );
+  }, [club.id, club.name, club.description, currentLanguage, i18n]);
 
   const isMember = club.members?.some(m => m.user_id === currentUserId);
   const isOwner = club.owner_id === currentUserId;
@@ -80,8 +117,8 @@ const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
             )}
           </div>
 
-          <h3 className="text-xl font-bold text-slate-900 mb-3 group-hover:text-blue-600 transition-colors line-clamp-1">{club.name}</h3>
-          <p className="text-sm text-slate-500 line-clamp-2 mb-6 min-h-[2.5rem]">{club.description}</p>
+          <h3 className="text-xl font-bold text-slate-900 mb-3 group-hover:text-blue-600 transition-colors line-clamp-1">{translatedClubText.name}</h3>
+          <p className="text-sm text-slate-500 line-clamp-2 mb-6 min-h-[2.5rem]">{translatedClubText.description}</p>
           
           <div className="flex flex-wrap gap-4 mb-8">
             <div className="flex items-center gap-2 text-slate-500"><Globe className="w-4 h-4 text-blue-500" /><span className="text-xs font-medium">{club.language}</span></div>
@@ -108,10 +145,10 @@ const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
       </div>
 
       {/* 중앙 팝업 신고 모달 */}
-      <ReportModal 
-        isOpen={isReportModalOpen} 
-        onClose={() => setIsReportModalOpen(false)} 
-        targetName={club.name} 
+      <ReportModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        targetName={translatedClubText.name}
         targetType={t('clubs.card.reportTargetType')}
       />
     </>

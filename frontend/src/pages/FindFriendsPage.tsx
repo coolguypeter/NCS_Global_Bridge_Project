@@ -8,7 +8,7 @@ import type { FriendRequest } from "../types/friend";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import { friendService } from "../services/friendService";
-import { DEPARTMENTS } from "../data/departments";
+import { DEPARTMENT_OPTIONS } from "../data/departments";
 import { NATIONALITIES } from "../data/nationalities";
 import { getCountryCode } from "../utils/countryFlags";
 
@@ -106,9 +106,23 @@ const FindFriendsPage: React.FC = () => {
   }, [fetchData, authLoading]);
 
   // 국적 목록 (nationalities.ts에서 가져온 공통 데이터)
-  const nationalitiesList: { value: string; label: string }[] = NATIONALITIES;
+  const nationalitiesList = useMemo(
+    () =>
+      NATIONALITIES.map((nationality) => ({
+        value: nationality.value,
+        label: t(nationality.labelKey),
+      })),
+    [t],
+  );
 
-  const departments = DEPARTMENTS;
+  const departments = useMemo(
+    () =>
+      DEPARTMENT_OPTIONS.map((department) => ({
+        value: department.value,
+        label: t(department.labelKey),
+      })),
+    [t],
+  );
 
   // 학번 드롭다운은 항상 18학번 ~ 26학번 고정
   const studentIds = useMemo(
