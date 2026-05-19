@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Globe,
@@ -16,10 +17,11 @@ import {
   Check,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { DEPARTMENTS } from "../data/departments";
+import { DEPARTMENT_OPTIONS } from "../data/departments";
 import { NATIONALITIES } from "../data/nationalities";
 
 const SignupPage: React.FC = () => {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -52,19 +54,19 @@ const SignupPage: React.FC = () => {
 
   const validate = () => {
     if (!formData.email.includes("@")) {
-      setError("유효한 이메일 주소를 입력해주세요.");
+      setError(t("auth.signup.errors.invalidEmail"));
       return false;
     }
     if (!passwordRules.length) {
-      setError("비밀번호는 8자 이상이어야 합니다.");
+      setError(t("auth.signup.errors.passwordLength"));
       return false;
     }
     if (!passwordRules.specialChar) {
-      setError("비밀번호에는 특수문자가 최소 1개 이상 포함되어야 합니다.");
+      setError(t("auth.signup.errors.passwordSpecial"));
       return false;
     }
     if (formData.password !== formData.confirmPassword) {
-      setError("비밀번호 확인이 일치하지 않습니다.");
+      setError(t("auth.signup.errors.passwordMismatch"));
       return false;
     }
     if (
@@ -73,7 +75,7 @@ const SignupPage: React.FC = () => {
       !formData.department ||
       !formData.nationality
     ) {
-      setError("모든 필수 항목을 입력해주세요.");
+      setError(t("auth.signup.errors.required"));
       return false;
     }
     return true;
@@ -112,27 +114,27 @@ const SignupPage: React.FC = () => {
           signupError.message.includes("rate limit")
         ) {
           setError(
-            "인증 메일 발송 한도에 도달했습니다. 잠시 후(약 1시간 뒤) 다시 시도해주세요.",
+            t("auth.signup.errors.rateLimit"),
           );
         } else if (signupError.message.includes("User already registered")) {
           setError(
-            "이미 가입된 이메일입니다. 로그인하거나 비밀번호 찾기를 이용해주세요.",
+            t("auth.signup.errors.alreadyRegistered"),
           );
         } else {
-          setError(`회원가입 중 오류가 발생했습니다: ${signupError.message}`);
+          setError(t("auth.signup.errors.signupFailed", { message: signupError.message }));
         }
         return;
       }
 
       if (!data.user) {
-        throw new Error("유저 생성에 실패했습니다.");
+        throw new Error(t("auth.signup.errors.createUserFailed"));
       }
 
       const isNewUser = data.user.identities && data.user.identities.length > 0;
 
       if (!isNewUser) {
         setError(
-          "이미 가입된 이메일이거나 처리 중인 계정입니다. 메일함을 확인해주세요.",
+          t("auth.signup.errors.pendingAccount"),
         );
         return;
       }
@@ -146,7 +148,7 @@ const SignupPage: React.FC = () => {
         setSuccessStatus("pending_email");
       }
     } catch (err: any) {
-      setError(err.message || "알 수 없는 오류가 발생했습니다.");
+      setError(err.message || t("auth.signup.errors.unknown"));
     } finally {
       setLoading(false);
     }
@@ -174,27 +176,27 @@ const SignupPage: React.FC = () => {
 
           <h2 className="text-2xl font-bold text-gray-900 mb-4">
             {successStatus === "complete"
-              ? "회원가입 완료!"
-              : "인증 메일을 보냈습니다"}
+              ? t("auth.signup.success.completeTitle")
+              : t("auth.signup.success.pendingTitle")}
           </h2>
 
           <div className="space-y-4">
             <p className="text-gray-600 leading-relaxed">
-              <strong>{formData.email}</strong> 주소로 보낸 <br />
-              인증 메일을 확인하고 링크를 클릭해주세요.
+              <strong>{formData.email}</strong>
+              <br />
+              {t("auth.signup.success.emailInstruction")}
             </p>
             <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl text-sm text-blue-700 flex items-start gap-3 text-left">
               <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
               <p>
-                인증이 완료되어야 로그인이 가능합니다. 메일이 오지 않았다면 스팸
-                메일함을 확인해주세요.
+                {t("auth.signup.success.info")}
               </p>
             </div>
           </div>
 
           <div className="mt-8">
             <Link to="/login" className="btn-primary w-full py-4">
-              로그인 페이지로 가기
+              {t("auth.signup.success.loginLink")}
             </Link>
           </div>
         </div>
@@ -215,7 +217,7 @@ const SignupPage: React.FC = () => {
           Hanshin Global Bridge
         </h2>
         <p className="text-gray-500 mb-10 text-center">
-          새로운 계정을 만들고 동료들과 교류하세요.
+          {t("auth.signup.description")}
         </p>
 
         {error && (
@@ -229,14 +231,14 @@ const SignupPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-1.5">
               <label className="block text-sm font-bold text-gray-700 ml-1">
-                이메일 *
+                {t("auth.signup.fields.email")} *
               </label>
               <div className="relative">
                 <Mail className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                 <input
                   type="email"
                   name="email"
-                  placeholder="email@hs.ac.kr"
+                  placeholder={t("auth.signup.placeholders.email")}
                   value={formData.email}
                   onChange={handleChange}
                   className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -247,14 +249,14 @@ const SignupPage: React.FC = () => {
 
             <div className="space-y-1.5">
               <label className="block text-sm font-bold text-gray-700 ml-1">
-                이름 *
+                {t("auth.signup.fields.name")} *
               </label>
               <div className="relative">
                 <User className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                 <input
                   type="text"
                   name="name"
-                  placeholder="홍길동"
+                  placeholder={t("auth.signup.placeholders.name")}
                   value={formData.name}
                   onChange={handleChange}
                   className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -265,14 +267,14 @@ const SignupPage: React.FC = () => {
 
             <div className="space-y-1.5">
               <label className="block text-sm font-bold text-gray-700 ml-1">
-                비밀번호 *
+                {t("auth.signup.fields.password")} *
               </label>
               <div className="relative">
                 <Lock className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                 <input
                   type="password"
                   name="password"
-                  placeholder="8자 이상, 특수문자 포함"
+                  placeholder={t("auth.signup.placeholders.password")}
                   value={formData.password}
                   onChange={handleChange}
                   className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -293,7 +295,7 @@ const SignupPage: React.FC = () => {
                   ) : (
                     <div className="w-3 h-3 border border-gray-300 rounded-full" />
                   )}
-                  8자 이상 입력
+                  {t("auth.signup.passwordRules.length")}
                 </div>
                 <div
                   className={`flex items-center gap-1.5 text-xs ${
@@ -307,21 +309,21 @@ const SignupPage: React.FC = () => {
                   ) : (
                     <div className="w-3 h-3 border border-gray-300 rounded-full" />
                   )}
-                  특수문자 포함 (!@#$%^ 등)
+                  {t("auth.signup.passwordRules.special")}
                 </div>
               </div>
             </div>
 
             <div className="space-y-1.5">
               <label className="block text-sm font-bold text-gray-700 ml-1">
-                비밀번호 확인 *
+                {t("auth.signup.fields.confirmPassword")} *
               </label>
               <div className="relative">
                 <ShieldCheck className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                 <input
                   type="password"
                   name="confirmPassword"
-                  placeholder="동일하게 입력"
+                  placeholder={t("auth.signup.placeholders.confirmPassword")}
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -332,14 +334,14 @@ const SignupPage: React.FC = () => {
 
             <div className="space-y-1.5">
               <label className="block text-sm font-bold text-gray-700 ml-1">
-                학번 *
+                {t("auth.signup.fields.studentId")} *
               </label>
               <div className="relative">
                 <Hash className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
                 <input
                   type="text"
                   name="student_id"
-                  placeholder="202600001"
+                  placeholder={t("auth.signup.placeholders.studentId")}
                   value={formData.student_id}
                   onChange={handleChange}
                   className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -350,7 +352,7 @@ const SignupPage: React.FC = () => {
 
             <div className="space-y-1.5">
               <label className="block text-sm font-bold text-gray-700 ml-1">
-                학과 *
+                {t("auth.signup.fields.department")} *
               </label>
               <div className="relative">
                 <BookOpen className="absolute left-4 top-3.5 w-5 h-5 text-gray-400 z-10" />
@@ -361,10 +363,10 @@ const SignupPage: React.FC = () => {
                   className="w-full pl-12 pr-10 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all appearance-none bg-white"
                   required
                 >
-                  <option value="">학과를 선택하세요</option>
-                  {DEPARTMENTS.map((dept: string) => (
-                    <option key={dept} value={dept}>
-                      {dept}
+                  <option value="">{t("auth.signup.placeholders.department")}</option>
+                  {DEPARTMENT_OPTIONS.map((department) => (
+                    <option key={department.value} value={department.value}>
+                      {t(department.labelKey)}
                     </option>
                   ))}
                 </select>
@@ -373,7 +375,7 @@ const SignupPage: React.FC = () => {
 
             <div className="space-y-1.5">
               <label className="block text-sm font-bold text-gray-700 ml-1">
-                국적 *
+                {t("auth.signup.fields.nationality")} *
               </label>
               <div className="relative">
                 <Flag className="absolute left-4 top-3.5 w-5 h-5 text-gray-400 z-10" />
@@ -384,10 +386,10 @@ const SignupPage: React.FC = () => {
                   className="w-full pl-12 pr-10 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all appearance-none bg-white"
                   required
                 >
-                  <option value="">국적을 선택하세요</option>
+                  <option value="">{t("auth.signup.placeholders.nationality")}</option>
                   {NATIONALITIES.map((nat) => (
                     <option key={nat.value} value={nat.value}>
-                      {nat.label}
+                      {t(nat.labelKey)}
                     </option>
                   ))}
                 </select>
@@ -396,7 +398,7 @@ const SignupPage: React.FC = () => {
 
             <div className="space-y-1.5">
               <label className="block text-sm font-bold text-gray-700 ml-1">
-                역할 *
+                {t("auth.signup.fields.role")} *
               </label>
               <div className="relative">
                 <User className="absolute left-4 top-3.5 w-5 h-5 text-gray-400 z-10" />
@@ -407,9 +409,9 @@ const SignupPage: React.FC = () => {
                   className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all appearance-none bg-white"
                   required
                 >
-                  <option value="korean">한국인 학생 (Korean)</option>
+                  <option value="korean">{t("auth.signup.roles.korean")}</option>
                   <option value="international">
-                    외국인 유학생 (International)
+                    {t("auth.signup.roles.international")}
                   </option>
                 </select>
               </div>
@@ -424,22 +426,22 @@ const SignupPage: React.FC = () => {
             {loading ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span>처리 중...</span>
+                <span>{t("auth.signup.processing")}</span>
               </>
             ) : (
-              "계정 만들기"
+              t("auth.signup.submit")
             )}
           </button>
         </form>
 
         <div className="mt-8 text-center pt-6 border-t border-gray-50">
           <p className="text-sm text-gray-500">
-            이미 계정이 있으신가요?{" "}
+            {t("auth.signup.hasAccount")}{" "}
             <Link
               to="/login"
               className="text-primary font-bold hover:underline"
             >
-              로그인하기
+              {t("auth.signup.loginLink")}
             </Link>
           </p>
         </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Loader2, AlertCircle, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { friendService } from '../services/friendService';
@@ -7,6 +8,7 @@ import FriendCard from '../components/friends/FriendCard';
 
 const FriendsPage: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [friends, setFriends] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,11 +22,11 @@ const FriendsPage: React.FC = () => {
       setFriends(friendsList);
     } catch (err: any) {
       console.error('[FriendsPage] fetch error:', err.message);
-      setError('친구 목록을 불러오는 중 오류가 발생했습니다.');
+      setError(t('friends.page.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, t]);
 
   useEffect(() => {
     fetchFriendsData();
@@ -34,7 +36,7 @@ const FriendsPage: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
         <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-4" />
-        <p className="text-slate-500 font-medium">친구 정보를 불러오는 중입니다...</p>
+        <p className="text-slate-500 font-medium">{t('friends.page.loading')}</p>
       </div>
     );
   }
@@ -43,8 +45,8 @@ const FriendsPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 py-8 sm:py-12 page-fade-in">
       {/* Header */}
       <div className="mb-10">
-        <h1 className="text-3xl font-extrabold text-slate-900 mb-2">내 친구 목록</h1>
-        <p className="text-slate-500 font-medium">함께 소통하고 있는 친구들입니다.</p>
+        <h1 className="text-3xl font-extrabold text-slate-900 mb-2">{t('friends.page.title')}</h1>
+        <p className="text-slate-500 font-medium">{t('friends.page.subtitle')}</p>
       </div>
 
       {error && (
@@ -73,12 +75,12 @@ const FriendsPage: React.FC = () => {
             <div className="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
               <Users className="w-10 h-10 text-slate-200" />
             </div>
-            <p className="text-slate-500 font-bold text-lg">아직 친구가 없습니다.</p>
+            <p className="text-slate-500 font-bold text-lg">{t('friends.page.emptyTitle')}</p>
             <button 
               onClick={() => window.location.href='/friends'} 
               className="mt-4 text-blue-600 font-bold hover:underline"
             >
-              새로운 친구 찾으러 가기
+              {t('friends.page.emptyCta')}
             </button>
           </div>
         )}

@@ -1,5 +1,6 @@
 import React from 'react';
-import { User, Users, Zap, Compass } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { User, Zap, Compass } from 'lucide-react';
 import type { ChatRoomDisplay } from '../../types/chat';
 
 interface ChatRoomListProps {
@@ -9,6 +10,8 @@ interface ChatRoomListProps {
 }
 
 const ChatRoomList: React.FC<ChatRoomListProps> = ({ rooms, selectedRoomId, onSelectRoom }) => {
+  const { t } = useTranslation();
+
   const formatTime = (timeStr?: string) => {
     if (!timeStr) return '';
     const date = new Date(timeStr);
@@ -22,14 +25,14 @@ const ChatRoomList: React.FC<ChatRoomListProps> = ({ rooms, selectedRoomId, onSe
           bg: 'bg-yellow-50 border-yellow-100',
           icon: <Zap className="w-5 h-5 text-yellow-600 fill-yellow-500" />,
           badge: 'bg-yellow-50 text-yellow-600 border-yellow-100/50',
-          label: 'MEETUP'
+          label: t('chat.roomList.badges.meetup')
         };
       case 'club':
         return {
           bg: 'bg-blue-50 border-blue-100',
           icon: <Compass className="w-5 h-5 text-blue-600" />,
           badge: 'bg-blue-50 text-blue-600 border-blue-100/50',
-          label: 'CLUB'
+          label: t('chat.roomList.badges.club')
         };
       default:
         return {
@@ -43,7 +46,7 @@ const ChatRoomList: React.FC<ChatRoomListProps> = ({ rooms, selectedRoomId, onSe
   return (
     <div className="flex flex-col h-full bg-white">
       <div className="p-6 border-b border-slate-50">
-        <h2 className="text-xl font-extrabold text-gray-900">메시지</h2>
+        <h2 className="text-xl font-extrabold text-gray-900">{t('chat.roomList.title')}</h2>
       </div>
       
       <div className="flex-1 overflow-y-auto">
@@ -52,8 +55,8 @@ const ChatRoomList: React.FC<ChatRoomListProps> = ({ rooms, selectedRoomId, onSe
             <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
               <User className="w-8 h-8 text-slate-200" />
             </div>
-            <p className="text-slate-500 font-bold">아직 대화 중인 친구가 없습니다.</p>
-            <p className="text-xs text-slate-400 mt-1">친구 목록에서 대화를 시작해보세요!</p>
+            <p className="text-slate-500 font-bold">{t('chat.roomList.emptyTitle')}</p>
+            <p className="text-xs text-slate-400 mt-1">{t('chat.roomList.emptyDescription')}</p>
           </div>
         ) : (
           rooms.map((room) => {
@@ -97,7 +100,7 @@ const ChatRoomList: React.FC<ChatRoomListProps> = ({ rooms, selectedRoomId, onSe
                   </div>
                   <div className="flex justify-between items-center">
                     <p className="text-xs text-slate-500 truncate max-w-[140px] font-medium">
-                      {room.lastMessage || '새로운 대화를 시작해보세요!'}
+                      {room.lastMessage || t('chat.roomList.noMessages')}
                     </p>
                     {room.unreadCount > 0 && (
                       <span className="bg-blue-600 text-white text-[10px] font-extrabold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1 text-center">

@@ -22,3 +22,11 @@ coverage/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+# Supabase local/temp files
+backend/supabase/.temp/
+backend/supabase/supabase/
+
+# Environment files
+.env
+*.env
+backend/supabase/functions/.env

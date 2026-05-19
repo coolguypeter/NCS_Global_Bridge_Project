@@ -1,9 +1,11 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Mail, AlertCircle, Loader2, CheckCircle2, ArrowLeft } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 const ForgotPasswordPage: React.FC = () => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +25,7 @@ const ForgotPasswordPage: React.FC = () => {
 
       setSuccess(true);
     } catch (err: any) {
-      setError(err.message || "비밀번호 재설정 메일 발송 중 오류가 발생했습니다.");
+      setError(err.message || t("auth.forgotPassword.errors.sendFailed"));
     } finally {
       setLoading(false);
     }
@@ -38,16 +40,16 @@ const ForgotPasswordPage: React.FC = () => {
               <CheckCircle2 className="w-12 h-12" />
             </div>
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">재설정 링크 발송 완료</h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">{t("auth.forgotPassword.success.title")}</h2>
           <p className="text-gray-600 mb-8 leading-relaxed">
-            <strong>{email}</strong> 주소로 비밀번호 재설정 링크를 보냈습니다.
-            이메일을 확인하고 링크를 클릭하여 비밀번호를 변경해 주세요.
+            <strong>{email}</strong>{t("auth.forgotPassword.success.sentSuffix")}<br />
+            {t("auth.forgotPassword.success.instruction")}
           </p>
           <Link
             to="/login"
             className="block w-full bg-primary hover:bg-primary-dark text-white font-bold py-4 rounded-xl shadow-lg shadow-primary/20 transition-all text-center"
           >
-            로그인 페이지로 돌아가기
+            {t("auth.forgotPassword.success.backToLogin")}
           </Link>
         </div>
       </div>
@@ -59,15 +61,15 @@ const ForgotPasswordPage: React.FC = () => {
       <div className="max-w-md w-full bg-white rounded-3xl shadow-xl shadow-slate-200/60 p-10 border border-slate-100">
         <Link to="/login" className="inline-flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-primary transition-colors mb-8">
           <ArrowLeft className="w-4 h-4" />
-          로그인으로 돌아가기
+          {t("auth.forgotPassword.backToLogin")}
         </Link>
 
         <h2 className="text-3xl font-extrabold text-gray-900 mb-2 tracking-tight">
-          비밀번호 재설정
+          {t("auth.forgotPassword.title")}
         </h2>
         <p className="text-gray-500 mb-8 leading-relaxed">
-          가입하신 이메일 주소를 입력하시면 <br />
-          비밀번호 재설정 링크를 보내드립니다.
+          {t("auth.forgotPassword.descriptionLine1")} <br />
+          {t("auth.forgotPassword.descriptionLine2")}
         </p>
 
         {error && (
@@ -80,13 +82,13 @@ const ForgotPasswordPage: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label className="block text-sm font-bold text-gray-700 mb-1.5 ml-1">
-              이메일
+              {t("auth.forgotPassword.emailLabel")}
             </label>
             <div className="relative">
               <Mail className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
               <input
                 type="email"
-                placeholder="email@example.com"
+                placeholder={t("auth.forgotPassword.emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -103,7 +105,7 @@ const ForgotPasswordPage: React.FC = () => {
             {loading ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
-              "재설정 링크 보내기"
+              t("auth.forgotPassword.submit")
             )}
           </button>
         </form>

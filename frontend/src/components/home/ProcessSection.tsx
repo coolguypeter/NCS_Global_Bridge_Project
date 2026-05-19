@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   UserPlus,
   UserCircle,
@@ -10,26 +11,27 @@ import {
 import { useNavigate } from "react-router-dom";
 
 const steps = [
-  { icon: UserPlus, label: "회원가입" },
-  { icon: UserCircle, label: "프로필 작성" },
-  { icon: Search, label: "친구 찾기" },
-  { icon: MessageSquare, label: "채팅 시작" },
-  { icon: Zap, label: "번개 모임" },
-  { icon: Smile, label: "즐거운 교류" },
+  { icon: UserPlus, labelKey: "home.process.steps.signup" },
+  { icon: UserCircle, labelKey: "home.process.steps.profile" },
+  { icon: Search, labelKey: "home.process.steps.findFriends" },
+  { icon: MessageSquare, labelKey: "home.process.steps.chat" },
+  { icon: Zap, labelKey: "home.process.steps.meetup" },
+  { icon: Smile, labelKey: "home.process.steps.exchange" },
 ];
 
 const ProcessSection: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   return (
     <section className="py-24 bg-white overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16">
           <h2 className="text-3xl font-bold text-gray-900 mb-4">
-            어떻게 이용하나요?
+            {t("home.process.title")}
           </h2>
           <p className="text-gray-600">
-            간단한 단계만으로 새로운 친구를 사ꈈ 수 있습니다.
+            {t("home.process.description")}
           </p>
         </div>
 
@@ -50,7 +52,7 @@ const ProcessSection: React.FC = () => {
                   {index + 1}
                 </div>
                 <span className="text-sm font-semibold text-gray-900">
-                  {step.label}
+                  {t(step.labelKey)}
                 </span>
               </div>
             ))}
@@ -60,16 +62,16 @@ const ProcessSection: React.FC = () => {
         <div className="mt-20 bg-blue-600 rounded-3xl p-8 md:p-12 text-center text-white relative overflow-hidden">
           <div className="relative z-10">
             <h3 className="text-2xl md:text-3xl font-bold mb-4">
-              지금 바로 시작해보세요!
+              {t("home.process.ctaTitle")}
             </h3>
             <p className="mb-8 opacity-90">
-              당신의 글로벌 캠퍼스 라이프가 기다리고 있습니다.
+              {t("home.process.ctaDescription")}
             </p>
             <button
               onClick={() => navigate("/profile")}
               className="bg-white text-blue-600 hover:bg-gray-50 px-10 py-4 rounded-xl font-bold text-lg transition-colors shadow-lg shadow-blue-900/20"
             >
-              내 프로필 만들기
+              {t("home.process.ctaButton")}
             </button>
           </div>
           {/* Decorative Pattern */}

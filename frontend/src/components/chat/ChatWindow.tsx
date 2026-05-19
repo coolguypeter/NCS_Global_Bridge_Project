@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, User, MoreHorizontal, Info, MessageSquare, Loader2, Zap, Compass, AlertTriangle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Send, User, MessageSquare, Loader2, Zap, Compass, AlertTriangle } from 'lucide-react';
 import type { ChatRoomDisplay, ChatMessage } from '../../types/chat';
 import { chatService } from '../../services/chatService';
 import { useAuth } from '../../contexts/AuthContext';
@@ -12,6 +13,7 @@ interface ChatWindowProps {
 
 const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [messages, setMessages] = useState<(ChatMessage & { sender?: any })[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -116,14 +118,17 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
 
     setMessages(prev => [...prev, optimisticMsg]);
     setTimeout(() => scrollToBottom(), 50);
+    setSending(true);
 
     try {
       const realMsg = await chatService.sendMessage(room.id, content);
       setMessages(prev => prev.map(m => m.id === tempId ? realMsg : m));
     } catch (err) {
       console.error('Error sending message:', err);
-      alert('메시지 전송에 실패했습니다.');
+      alert(t('chat.window.sendFailed'));
       setMessages(prev => prev.filter(m => m.id !== tempId));
+    } finally {
+      setSending(false);
     }
   };
 
@@ -133,8 +138,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
         <div className="w-20 h-20 bg-blue-50 rounded-[2.5rem] flex items-center justify-center mb-6 shadow-sm border border-blue-100/50">
           <MessageSquare className="w-10 h-10 text-blue-600" />
         </div>
-        <h3 className="text-xl font-extrabold text-gray-900 mb-2">대화를 시작해보세요</h3>
-        <p className="text-slate-500 max-w-xs font-medium">왼쪽 목록에서 친구를 선택하거나, <br/>친구 찾기에서 대화를 시작할 수 있습니다.</p>
+        <h3 className="text-xl font-extrabold text-gray-900 mb-2">{t('chat.window.emptyTitle')}</h3>
+        <p className="text-slate-500 max-w-xs font-medium">{t('chat.window.emptyLine1')} <br/>{t('chat.window.emptyLine2')}</p>
       </div>
     );
   }
@@ -170,8 +175,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
               room.type === 'club' ? 'text-blue-600' : 
               'text-blue-500'
             }`}>
-              {room.type === 'meetup' ? '번개모임 단체 채팅' : 
-               room.type === 'club' ? '소모임 단체 채팅' : 
+              {room.type === 'meetup' ? t('chat.window.roomTypes.meetup') :
+               room.type === 'club' ? t('chat.window.roomTypes.club') :
                room.otherParticipant?.department}
             </span>
           </div>
@@ -181,7 +186,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
           <button 
             onClick={() => setIsReportModalOpen(true)}
             className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
-            title="신고하기"
+            title={t('chat.window.reportTitle')}
           >
             <AlertTriangle className="w-5 h-5" />
           </button>
@@ -195,7 +200,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
             <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
           </div>
         ) : (
-          messages.map((msg, index) => {
+          messages.map((msg) => {
             const isMe = msg.sender_id === user?.id;
             const showSender = isGroup && !isMe;
             
@@ -203,7 +208,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
               <div key={msg.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} animate-in slide-in-from-bottom-2 duration-300`}>
                 {showSender && (
                   <span className="text-[10px] font-extrabold text-slate-400 mb-1 ml-1">
-                    {msg.sender?.name || '익명'}
+                    {msg.sender?.name || t('chat.window.anonymous')}
                   </span>
                 )}
                 <div className={`flex ${isMe ? 'justify-end' : 'justify-start'} w-full`}>
@@ -243,7 +248,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
             type="text"
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
-            placeholder="메시지를 입력하세요..."
+            placeholder={t('chat.window.messagePlaceholder')}
             disabled={sending}
             className="w-full pl-4 pr-14 py-3.5 bg-slate-50 border-transparent rounded-2xl text-sm focus:bg-white focus:ring-4 focus:ring-blue-50 focus:border-blue-200 outline-none transition-all placeholder:text-slate-400 font-medium"
           />
@@ -251,6 +256,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
             <button
               type="submit"
               disabled={!newMessage.trim() || sending}
+              title={t('chat.window.sendButton')}
               className={`p-2.5 rounded-xl transition-all active:scale-95 ${
                 newMessage.trim() 
                   ? 'bg-blue-600 text-white shadow-lg shadow-blue-100' 
@@ -267,7 +273,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ room }) => {
         isOpen={isReportModalOpen} 
         onClose={() => setIsReportModalOpen(false)} 
         targetName={isGroup ? (room.title || '') : (room.otherParticipant?.name || '')} 
-        targetType={isGroup ? '모임' : '사용자'}
+        targetType={isGroup ? t('chat.window.reportTargetTypes.meetup') : t('chat.window.reportTargetTypes.user')}
       />
     </div>
   );

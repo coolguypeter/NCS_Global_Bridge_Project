@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Plus, Zap, Loader2 } from 'lucide-react';
 import { Input, Select, Textarea } from '../common/FormElements';
 import { meetupService } from '../../services/meetupService';
@@ -11,7 +12,9 @@ interface MeetupCreateModalProps {
 }
 
 const MeetupCreateModal: React.FC<MeetupCreateModalProps> = ({ isOpen, onClose, onSuccess }) => {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
+  const [dateInputType, setDateInputType] = useState<'text' | 'date'>('text');
   const [formData, setFormData] = useState({
     title: '',
     purpose: '밥약' as MeetupPurpose,
@@ -24,6 +27,30 @@ const MeetupCreateModal: React.FC<MeetupCreateModalProps> = ({ isOpen, onClose, 
   });
 
   if (!isOpen) return null;
+
+  const handleDateFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    e.currentTarget.type = 'date';
+    setDateInputType('date');
+  };
+
+  const handleDateClick = (e: React.MouseEvent<HTMLInputElement>) => {
+    const input = e.currentTarget as HTMLInputElement & { showPicker?: () => void };
+    input.type = 'date';
+    setDateInputType('date');
+
+    try {
+      input.showPicker?.();
+    } catch {
+      // Some browsers open the picker automatically or do not support showPicker.
+    }
+  };
+
+  const handleDateBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    if (!e.currentTarget.value) {
+      e.currentTarget.type = 'text';
+      setDateInputType('text');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,6 +72,7 @@ const MeetupCreateModal: React.FC<MeetupCreateModalProps> = ({ isOpen, onClose, 
       onSuccess();
       onClose();
       // 폼 초기화
+      setDateInputType('text');
       setFormData({
         title: '',
         purpose: '밥약',
@@ -56,19 +84,19 @@ const MeetupCreateModal: React.FC<MeetupCreateModalProps> = ({ isOpen, onClose, 
         description: ''
       });
     } catch (err: any) {
-      alert(err.message || '모임 생성 중 오류가 발생했습니다.');
+      alert(err.message || t('meetups.modal.error'));
     } finally {
       setLoading(false);
     }
   };
 
   const purposeOptions = [
-    { value: '밥약', label: '밥약' },
-    { value: '카페', label: '카페' },
-    { value: '회화 연습', label: '회화 연습' },
-    { value: '산책', label: '산책' },
-    { value: '문화 교류', label: '문화 교류' },
-    { value: '스터디', label: '스터디' },
+    { value: '밥약', label: t('meetups.modal.purposes.meal') },
+    { value: '카페', label: t('meetups.modal.purposes.cafe') },
+    { value: '회화 연습', label: t('meetups.modal.purposes.conversation') },
+    { value: '산책', label: t('meetups.modal.purposes.walk') },
+    { value: '문화 교류', label: t('meetups.modal.purposes.culture') },
+    { value: '스터디', label: t('meetups.modal.purposes.study') },
   ];
 
   return (
@@ -87,7 +115,7 @@ const MeetupCreateModal: React.FC<MeetupCreateModalProps> = ({ isOpen, onClose, 
             <div className="bg-yellow-100 p-2 rounded-xl">
                <Zap className="w-5 h-5 text-yellow-600" />
             </div>
-            <h2 className="text-xl font-bold text-gray-900">새로운 번개 모임 만들기</h2>
+            <h2 className="text-xl font-bold text-gray-900">{t('meetups.modal.title')}</h2>
           </div>
           <button 
             type="button"
@@ -103,52 +131,56 @@ const MeetupCreateModal: React.FC<MeetupCreateModalProps> = ({ isOpen, onClose, 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
               <Input 
-                label="모임 제목" 
-                placeholder="예: 같이 학생회관에서 점심 먹어요!" 
+                label={t('meetups.modal.fields.title')}
+                placeholder={t('meetups.modal.placeholders.title')}
                 required
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               />
             </div>
             <Select 
-              label="모임 목적" 
+              label={t('meetups.modal.fields.purpose')}
               options={purposeOptions} 
               value={formData.purpose}
               onChange={(e) => setFormData({ ...formData, purpose: e.target.value as MeetupPurpose })}
             />
             <Input 
-              label="사용 언어" 
-              placeholder="예: 한국어, 영어" 
+              label={t('meetups.modal.fields.language')}
+              placeholder={t('meetups.modal.placeholders.language')}
               required
               value={formData.language}
               onChange={(e) => setFormData({ ...formData, language: e.target.value })}
             />
             <Input 
-              label="날짜" 
-              type="date" 
+              label={t('meetups.modal.fields.date')}
+              type={dateInputType}
+              placeholder={t('meetups.modal.placeholders.date')}
               required
               value={formData.date}
+              onFocus={handleDateFocus}
+              onClick={handleDateClick}
+              onBlur={handleDateBlur}
               onChange={(e) => setFormData({ ...formData, date: e.target.value })}
             />
             <Input 
-              label="시간" 
+              label={t('meetups.modal.fields.time')}
               type="time" 
               required
               value={formData.time}
               onChange={(e) => setFormData({ ...formData, time: e.target.value })}
             />
             <Input 
-              label="장소" 
-              placeholder="예: 학생회관 앞, 필그림" 
+              label={t('meetups.modal.fields.location')}
+              placeholder={t('meetups.modal.placeholders.location')}
               required
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
             />
             <Input 
-              label="최대 인원" 
+              label={t('meetups.modal.fields.maxMembers')}
               type="number" 
               min="2" 
-              placeholder="최소 2명" 
+              placeholder={t('meetups.modal.placeholders.maxMembers')}
               required
               value={formData.max_members}
               onChange={(e) => setFormData({ ...formData, max_members: parseInt(e.target.value) })}
@@ -156,8 +188,8 @@ const MeetupCreateModal: React.FC<MeetupCreateModalProps> = ({ isOpen, onClose, 
           </div>
 
           <Textarea 
-            label="모임 소개" 
-            placeholder="어떤 모임인지 친구들에게 설명해 주세요!" 
+            label={t('meetups.modal.fields.description')}
+            placeholder={t('meetups.modal.placeholders.description')}
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           />
@@ -170,7 +202,7 @@ const MeetupCreateModal: React.FC<MeetupCreateModalProps> = ({ isOpen, onClose, 
             onClick={onClose}
             className="px-6 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200 transition-all"
           >
-            취소
+            {t('meetups.modal.cancel')}
           </button>
           <button 
             type="submit"
@@ -178,7 +210,7 @@ const MeetupCreateModal: React.FC<MeetupCreateModalProps> = ({ isOpen, onClose, 
             className="px-8 py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all flex items-center gap-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
-            모임 생성하기
+            {t('meetups.modal.submit')}
           </button>
         </div>
       </form>

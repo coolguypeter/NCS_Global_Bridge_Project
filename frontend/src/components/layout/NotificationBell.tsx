@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Bell, Check, X, Users, Zap, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -8,6 +9,7 @@ import type { AppNotification } from '../../types/notification';
 
 const NotificationBell: React.FC = () => {
   const { user } = useAuth();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -59,17 +61,17 @@ const NotificationBell: React.FC = () => {
     try {
       if (action === 'approve') {
         await clubService.approveJoinRequest(notif.related_request_id);
-        alert('가입 요청을 승인했습니다.');
+        alert(t('notifications.alerts.approved'));
       } else {
         await clubService.rejectJoinRequest(notif.related_request_id);
-        alert('가입 요청을 거절했습니다.');
+        alert(t('notifications.alerts.rejected'));
       }
       
       // 알림 읽음 처리 및 목록 갱신
       await notificationService.markAsRead(notif.id);
       await fetchNotifications();
     } catch (err: any) {
-      alert(err.message || '요청 처리 중 오류가 발생했습니다.');
+      alert(err.message || t('notifications.alerts.actionError'));
     } finally {
       setActionLoading(null);
     }
@@ -90,6 +92,18 @@ const NotificationBell: React.FC = () => {
 
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
+  const getNotificationTitle = (notif: AppNotification) => {
+    const key = `notifications.types.${notif.type}.title`;
+    const translated = t(key);
+    return translated === key ? notif.title : translated;
+  };
+
+  const getNotificationContent = (notif: AppNotification) => {
+    const key = `notifications.types.${notif.type}.content`;
+    const translated = t(key);
+    return translated === key ? notif.content : translated;
+  };
+
   return (
     <div className="relative" ref={dropdownRef}>
       <button
@@ -109,10 +123,10 @@ const NotificationBell: React.FC = () => {
       {isOpen && (
         <div className="absolute right-0 mt-3 w-80 sm:w-96 bg-white rounded-[2rem] shadow-2xl border border-slate-100 overflow-hidden z-[110] animate-in fade-in zoom-in duration-200 origin-top-right">
           <div className="p-6 border-b border-slate-50 flex items-center justify-between">
-            <h3 className="font-extrabold text-slate-900">알림</h3>
+            <h3 className="font-extrabold text-slate-900">{t('notifications.title')}</h3>
             {unreadCount > 0 && (
               <span className="text-[10px] font-black bg-blue-50 text-blue-600 px-2 py-1 rounded-lg uppercase tracking-wider">
-                {unreadCount} New
+                {t('notifications.newCount', { count: unreadCount })}
               </span>
             )}
           </div>
@@ -121,7 +135,7 @@ const NotificationBell: React.FC = () => {
             {notifications.length === 0 ? (
               <div className="py-12 px-6 text-center">
                 <Bell className="w-8 h-8 text-slate-200 mx-auto mb-4" />
-                <p className="text-slate-500 font-bold">새로운 알림이 없습니다.</p>
+                <p className="text-slate-500 font-bold">{t('notifications.empty')}</p>
               </div>
             ) : (
               <div className="divide-y divide-slate-50">
@@ -150,10 +164,10 @@ const NotificationBell: React.FC = () => {
                            <Zap className="w-4 h-4 text-slate-400" />}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-black text-slate-900 mb-0.5">{n.title}</p>
-                          <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2 font-medium">{n.content}</p>
+                          <p className="text-xs font-black text-slate-900 mb-0.5">{getNotificationTitle(n)}</p>
+                          <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2 font-medium">{getNotificationContent(n)}</p>
                           <span className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter mt-1 block">
-                            {new Date(n.created_at).toLocaleDateString()}
+                            {new Date(n.created_at).toLocaleDateString(i18n.language)}
                           </span>
                         </div>
                       </div>
@@ -166,7 +180,7 @@ const NotificationBell: React.FC = () => {
                             className="flex-1 py-2 bg-blue-600 text-white rounded-xl text-[10px] font-black flex items-center justify-center gap-1.5 hover:bg-blue-700 transition-all shadow-md shadow-blue-100 disabled:opacity-50"
                           >
                             {actionLoading === n.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                            승인
+                            {t('notifications.actions.approve')}
                           </button>
                           <button
                             onClick={(e) => handleAction(e, n, 'reject')}
@@ -174,7 +188,7 @@ const NotificationBell: React.FC = () => {
                             className="flex-1 py-2 bg-white border border-slate-200 text-slate-500 rounded-xl text-[10px] font-black flex items-center justify-center gap-1.5 hover:bg-slate-50 transition-all disabled:opacity-50"
                           >
                             <X className="w-3 h-3" />
-                            거절
+                            {t('notifications.actions.reject')}
                           </button>
                         </div>
                       )}

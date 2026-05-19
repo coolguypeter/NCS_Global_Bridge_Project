@@ -1,8 +1,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Users, Zap, ArrowRight } from "lucide-react";
 
 const HeroSection: React.FC = () => {
+  const { t } = useTranslation();
+
   return (
     <section className="relative overflow-hidden bg-white pt-16 pb-24 md:pt-24 md:pb-32">
       {/* Background Decorative Elements */}
@@ -17,18 +20,19 @@ const HeroSection: React.FC = () => {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
             </span>
-            한신대학교 공식 학생 교류 플랫폼
+            {t("home.hero.badge")}
           </div>
 
           <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-gray-900 mb-6 leading-tight">
-            한신대 안에서, 언어와 문화를 <br className="hidden md:block" />
-            함께 나눌 <span className="text-blue-600">새로운 연결</span>
+            {t("home.hero.titleLine1")} <br className="hidden md:block" />
+            {t("home.hero.titleLine2Prefix")}{" "}
+            <span className="text-blue-600">{t("home.hero.titleHighlight")}</span>
           </h1>
 
           <p className="max-w-2xl mx-auto text-lg md:text-xl text-gray-600 mb-10 leading-relaxed">
-            내국인 학생과 외국인 유학생이 공통 관심사와 활동을 바탕으로{" "}
+            {t("home.hero.descriptionLine1")}{" "}
             <br className="hidden sm:block" />
-            자연스럽게 친구가 되고 교류할 수 있는 우리만의 공간입니다.
+            {t("home.hero.descriptionLine2")}
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -37,7 +41,7 @@ const HeroSection: React.FC = () => {
               className="w-full sm:w-auto btn-primary py-4 px-8 text-lg flex items-center justify-center gap-2 group"
             >
               <Users className="w-5 h-5" />
-              친구 찾기 시작하기
+              {t("home.hero.ctaFindFriends")}
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Link>
             <Link
@@ -45,24 +49,24 @@ const HeroSection: React.FC = () => {
               className="w-full sm:w-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 px-8 py-4 rounded-lg font-medium text-lg transition-colors flex items-center justify-center gap-2"
             >
               <Zap className="w-5 h-5 text-yellow-500" />
-              번개 모임 보기
+              {t("home.hero.ctaMeetups")}
             </Link>
           </div>
 
           <div className="mt-12 flex items-center justify-center gap-8 text-sm text-gray-400">
             <div className="flex flex-col items-center">
               <span className="text-gray-900 font-bold text-lg">500+</span>
-              <span>누적 교류 학생</span>
+              <span>{t("home.hero.statsStudents")}</span>
             </div>
             <div className="h-8 w-px bg-gray-200"></div>
             <div className="flex flex-col items-center">
               <span className="text-gray-900 font-bold text-lg">20+</span>
-              <span>참여 국가</span>
+              <span>{t("home.hero.statsCountries")}</span>
             </div>
             <div className="h-8 w-px bg-gray-200"></div>
             <div className="flex flex-col items-center">
               <span className="text-gray-900 font-bold text-lg">100+</span>
-              <span>번개 모임</span>
+              <span>{t("home.hero.statsMeetups")}</span>
             </div>
           </div>
         </div>

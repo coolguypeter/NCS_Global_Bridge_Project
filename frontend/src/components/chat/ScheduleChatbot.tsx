@@ -1,22 +1,12 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Bot, CalendarDays, Loader2, Send, X } from "lucide-react";
 import {
   askScheduleChatbot,
   type ScheduleChatbotMessage,
 } from "../../services/scheduleChatbotService";
 
-const starterMessage: ScheduleChatbotMessage = {
-  id: "starter",
-  role: "assistant",
-  content: "번개모임과 소모임 채팅방에서 일정을 찾아드릴게요.",
-};
-
-const suggestions = [
-  "전체 일정 알려줘",
-  "지난 일정 포함해서 알려줘",
-  "금일 일정 알려줘",
-  "축구 모임 일정 알려줘",
-];
+const suggestionKeys = ["all", "past", "today", "soccer"] as const;
 
 function createMessageId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -27,10 +17,18 @@ type ScheduleChatbotProps = {
 };
 
 export default function ScheduleChatbot({ onClose }: ScheduleChatbotProps) {
-  const [messages, setMessages] = useState<ScheduleChatbotMessage[]>([starterMessage]);
+  const { t } = useTranslation();
+  const [messages, setMessages] = useState<ScheduleChatbotMessage[]>(() => [
+    {
+      id: "starter",
+      role: "assistant",
+      content: t("chat.scheduleBot.starter"),
+    },
+  ]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const suggestions = suggestionKeys.map((key) => t(`chat.scheduleBot.suggestions.${key}`));
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -68,7 +66,7 @@ export default function ScheduleChatbot({ onClose }: ScheduleChatbotProps) {
         {
           id: createMessageId(),
           role: "assistant",
-          content: "일정을 불러오지 못했습니다.\n다시 한번 시도해주세요.",
+          content: t("chat.scheduleBot.error"),
         },
       ]);
     } finally {
@@ -97,10 +95,10 @@ export default function ScheduleChatbot({ onClose }: ScheduleChatbotProps) {
           </div>
           <div className="min-w-0">
             <h2 className="truncate text-sm font-extrabold text-slate-900">
-              일정 확인 챗봇
+              {t("chat.scheduleBot.title")}
             </h2>
             <p className="truncate text-xs font-semibold text-slate-400">
-              전체 · 요일 · 채팅방별 조회
+              {t("chat.scheduleBot.subtitle")}
             </p>
           </div>
         </div>
@@ -108,8 +106,8 @@ export default function ScheduleChatbot({ onClose }: ScheduleChatbotProps) {
           type="button"
           onClick={onClose}
           className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-50 hover:text-slate-700"
-          title="닫기"
-          aria-label="닫기"
+          title={t("chat.scheduleBot.close")}
+          aria-label={t("chat.scheduleBot.close")}
         >
           <X className="h-4 w-4" />
         </button>
@@ -144,7 +142,7 @@ export default function ScheduleChatbot({ onClose }: ScheduleChatbotProps) {
         {isSending && (
           <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
             <Loader2 className="h-4 w-4 animate-spin" />
-            일정 확인 중...
+            {t("chat.scheduleBot.loading")}
           </div>
         )}
         <div ref={endRef} />
@@ -171,7 +169,7 @@ export default function ScheduleChatbot({ onClose }: ScheduleChatbotProps) {
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={handleKeyDown}
             rows={1}
-            placeholder="예: 금일 일정 알려줘"
+            placeholder={t("chat.scheduleBot.placeholder")}
             className="max-h-28 min-h-11 flex-1 resize-none rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-300 focus:bg-white focus:ring-4 focus:ring-blue-50"
             disabled={isSending}
           />
@@ -179,8 +177,8 @@ export default function ScheduleChatbot({ onClose }: ScheduleChatbotProps) {
             type="submit"
             disabled={!input.trim() || isSending}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white shadow-lg shadow-blue-100 transition hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:shadow-none"
-            aria-label="전송"
-            title="전송"
+            aria-label={t("chat.scheduleBot.send")}
+            title={t("chat.scheduleBot.send")}
           >
             {isSending ? (
               <Loader2 className="h-4 w-4 animate-spin" />

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { User, Check, X, Loader2, AlertCircle } from "lucide-react";
 import FilterBar from "../components/friends/FilterBar";
 import FriendCard from "../components/friends/FriendCard";
@@ -7,24 +8,24 @@ import type { FriendRequest } from "../types/friend";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import { friendService } from "../services/friendService";
-import { DEPARTMENTS } from "../data/departments";
+import { DEPARTMENT_OPTIONS } from "../data/departments";
 import { NATIONALITIES } from "../data/nationalities";
 import { getCountryCode } from "../utils/countryFlags";
 
-const formatStudentId = (studentId?: string | null): string => {
-  if (!studentId) return "학번 미입력";
+const getStudentYear = (studentId?: string | null): string | null => {
+  if (!studentId) return null;
 
   const numericId = String(studentId).replace(/[^0-9]/g, "");
 
   if (numericId.length >= 4) {
-    const year = numericId.slice(2, 4);
-    return `${year}학번`;
+    return numericId.slice(2, 4);
   }
 
-  return "학번 미입력";
+  return null;
 };
 
 const FindFriendsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { user, loading: authLoading } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [receivedRequests, setReceivedRequests] = useState<FriendRequest[]>([]);
@@ -32,7 +33,7 @@ const FindFriendsPage: React.FC = () => {
   const [friendships, setFriendships] = useState<any[]>([]);
 
   const [loadingUsers, setLoadingUsers] = useState(true);
-  const [loadingRequests, setLoadingRequests] = useState(true);
+  const [, setLoadingRequests] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,14 +74,14 @@ const FindFriendsPage: React.FC = () => {
         return {
           id: profile.id,
           email: profile.email || "",
-          name: profile.name || profile.nickname || "Unknown",
+          name: profile.name || profile.nickname || t("friends.find.unknownUser"),
           student_id: profile.student_id || "",
-          department: profile.department || "학과 미지정",
+          department: profile.department || t("friends.card.fallbackDepartment"),
           nationality: normalizedNationality,
           role: profile.role || "international",
           languages: profile.languages || profile.languages_spoken || [],
           interests: profile.interests || profile.favorite_activities || [],
-          bio: profile.bio || "안녕하세요! 만나서 반가워요.",
+          bio: profile.bio || t("friends.find.defaultBio"),
           profile_image_url: profile.profile_image_url,
         };
       });
@@ -91,12 +92,12 @@ const FindFriendsPage: React.FC = () => {
       setFriendships(friendsRes);
     } catch (err: any) {
       console.error("[FindFriends] fetchData error:", err.message);
-      setError("데이터를 불러오는 중 오류가 발생했습니다.");
+      setError(t("friends.find.loadError"));
     } finally {
       setLoadingUsers(false);
       setLoadingRequests(false);
     }
-  }, [user]);
+  }, [user, t]);
 
   useEffect(() => {
     if (!authLoading) {
@@ -105,13 +106,27 @@ const FindFriendsPage: React.FC = () => {
   }, [fetchData, authLoading]);
 
   // 국적 목록 (nationalities.ts에서 가져온 공통 데이터)
-  const nationalitiesList: { value: string; label: string }[] = NATIONALITIES;
+  const nationalitiesList = useMemo(
+    () =>
+      NATIONALITIES.map((nationality) => ({
+        value: nationality.value,
+        label: t(nationality.labelKey),
+      })),
+    [t],
+  );
 
-  const departments = DEPARTMENTS;
+  const departments = useMemo(
+    () =>
+      DEPARTMENT_OPTIONS.map((department) => ({
+        value: department.value,
+        label: t(department.labelKey),
+      })),
+    [t],
+  );
 
   // 학번 드롭다운은 항상 18학번 ~ 26학번 고정
   const studentIds = useMemo(
-    () => Array.from({ length: 9 }, (_, i) => `${18 + i}학번`),
+    () => Array.from({ length: 9 }, (_, i) => String(18 + i)),
     [],
   );
 
@@ -129,7 +144,7 @@ const FindFriendsPage: React.FC = () => {
 
       const matchesStudentId =
         !selectedStudentId ||
-        formatStudentId(u.student_id) === selectedStudentId;
+        getStudentYear(u.student_id) === selectedStudentId.slice(0, 2);
 
       return (
         matchesSearch &&
@@ -181,13 +196,13 @@ const FindFriendsPage: React.FC = () => {
     try {
       const res = await friendService.acceptRequest(requestId);
       if (res.success) {
-        alert("친구 요청을 수락했습니다!");
+        alert(t("friends.find.alerts.accepted"));
         fetchData();
       } else {
         alert(res.message);
       }
     } catch (err: any) {
-      alert("오류가 발생했습니다: " + err.message);
+      alert(t("friends.find.alerts.genericError", { message: err.message }));
     } finally {
       setProcessingId(null);
     }
@@ -195,14 +210,14 @@ const FindFriendsPage: React.FC = () => {
 
   const handleRejectRequest = async (requestId: string) => {
     if (processingId) return;
-    if (!window.confirm("요청을 거절하시겠습니까?")) return;
+    if (!window.confirm(t("friends.find.confirms.reject"))) return;
 
     setProcessingId(requestId);
     try {
       await friendService.updateRequestStatus(requestId, "rejected");
       setReceivedRequests((prev) => prev.filter((r) => r.id !== requestId));
     } catch (err: any) {
-      alert("처리에 실패했습니다.");
+      alert(t("friends.find.alerts.processFailed"));
     } finally {
       setProcessingId(null);
     }
@@ -210,14 +225,14 @@ const FindFriendsPage: React.FC = () => {
 
   const handleCancelRequest = async (requestId: string) => {
     if (processingId) return;
-    if (!window.confirm("보낸 요청을 취소하시겠습니까?")) return;
+    if (!window.confirm(t("friends.find.confirms.cancelSent"))) return;
 
     setProcessingId(requestId);
     try {
       await friendService.updateRequestStatus(requestId, "cancelled");
       setSentRequests((prev) => prev.filter((r) => r.id !== requestId));
     } catch (err: any) {
-      alert("취소에 실패했습니다.");
+      alert(t("friends.find.alerts.cancelFailed"));
     } finally {
       setProcessingId(null);
     }
@@ -235,12 +250,12 @@ const FindFriendsPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 py-8 sm:py-12 page-fade-in">
       <div className="mb-10 text-center lg:text-left">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-4 tracking-tight">
-          새로운 친구 찾기
+          {t("friends.find.title")}
         </h1>
         <p className="text-slate-500 max-w-2xl leading-relaxed font-medium">
-          학교 안에서 나와 공통점이 있는 친구를 찾아보세요.{" "}
+          {t("friends.find.subtitleLine1")}{" "}
           <br className="hidden sm:block" />
-          학과나 학번이 비슷한 친구에게 먼저 다가가보세요!
+          {t("friends.find.subtitleLine2")}
         </p>
       </div>
 
@@ -248,7 +263,7 @@ const FindFriendsPage: React.FC = () => {
         {receivedRequests.length > 0 && (
           <div className="bg-blue-50/50 rounded-3xl p-6 border border-blue-100 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-              받은 친구 요청{" "}
+              {t("friends.find.receivedRequests")}{" "}
               <span className="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full">
                 {receivedRequests.length}
               </span>
@@ -273,10 +288,10 @@ const FindFriendsPage: React.FC = () => {
                     </div>
                     <div>
                       <p className="font-bold text-slate-900 text-xs">
-                        {req.sender?.name || "알 수 없는 사용자"}
+                        {req.sender?.name || t("friends.find.unknownUser")}
                       </p>
                       <p className="text-[10px] text-slate-500">
-                        {req.sender?.department || "Hanshin Univ."}
+                        {req.sender?.department || t("friends.find.fallbackSchool")}
                       </p>
                     </div>
                   </div>
@@ -309,7 +324,7 @@ const FindFriendsPage: React.FC = () => {
         {sentRequests.length > 0 && (
           <div className="bg-slate-50/50 rounded-3xl p-6 border border-slate-200 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-              보낸 친구 요청{" "}
+              {t("friends.find.sentRequests")}{" "}
               <span className="bg-slate-400 text-white text-xs px-2 py-0.5 rounded-full">
                 {sentRequests.length}
               </span>
@@ -334,10 +349,10 @@ const FindFriendsPage: React.FC = () => {
                     </div>
                     <div>
                       <p className="font-bold text-slate-900 text-xs">
-                        {req.receiver?.name || "알 수 없는 사용자"}
+                        {req.receiver?.name || t("friends.find.unknownUser")}
                       </p>
                       <p className="text-[10px] text-slate-500">
-                        {req.receiver?.department || "Hanshin Univ."}
+                        {req.receiver?.department || t("friends.find.fallbackSchool")}
                       </p>
                     </div>
                   </div>
@@ -346,7 +361,7 @@ const FindFriendsPage: React.FC = () => {
                     disabled={!!processingId}
                     className="px-3 py-1.5 bg-slate-100 text-slate-500 rounded-lg hover:bg-slate-200 transition-all text-xs font-bold"
                   >
-                    취소
+                    {t("friends.find.cancel")}
                   </button>
                 </div>
               ))}
@@ -381,7 +396,7 @@ const FindFriendsPage: React.FC = () => {
         <div className="flex flex-col items-center justify-center py-20">
           <Loader2 className="w-10 h-10 text-primary animate-spin mb-4" />
           <p className="text-slate-500 font-medium">
-            사용자 목록을 불러오는 중...
+            {t("friends.find.loadingUsers")}
           </p>
         </div>
       ) : filteredUsers.length > 0 ? (
@@ -401,7 +416,7 @@ const FindFriendsPage: React.FC = () => {
             <User className="w-10 h-10 text-slate-200" />
           </div>
           <p className="text-slate-500 font-bold text-lg">
-            검색 결과와 일치하는 사용자가 없습니다.
+            {t("friends.find.noResults")}
           </p>
           {(searchQuery ||
             selectedNationality ||
@@ -411,7 +426,7 @@ const FindFriendsPage: React.FC = () => {
               onClick={handleResetFilters}
               className="mt-4 text-blue-600 font-bold hover:underline"
             >
-              필터 초기화하기
+              {t("friends.find.resetFilters")}
             </button>
           )}
         </div>
@@ -422,7 +437,7 @@ const FindFriendsPage: React.FC = () => {
           onClick={fetchData}
           className="px-10 py-4 bg-white border border-slate-200 text-slate-600 rounded-2xl font-bold text-sm hover:bg-slate-50 shadow-sm transition-all active:scale-95"
         >
-          목록 새로고침
+          {t("friends.find.refresh")}
         </button>
       </div>
     </div>
