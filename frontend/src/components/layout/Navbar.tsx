@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   Home,
   Users,
@@ -10,18 +11,49 @@ import {
   Menu,
   X,
   Compass,
-  MapPin,
   Zap,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { languageStorageKey, supportedLanguages, type SupportedLanguage } from "../../i18n";
 import NotificationBell from "./NotificationBell";
 import { chatService } from "../../services/chatService";
 
+const languageOptions: Array<{
+  code: SupportedLanguage;
+  flagSrc: string;
+  label: string;
+}> = [
+  { code: "ko", flagSrc: "/flags/kr.svg", label: "한국어" },
+  { code: "en", flagSrc: "/flags/us.svg", label: "English" },
+  { code: "vi", flagSrc: "/flags/vn.svg", label: "Tiếng Việt" },
+  { code: "uz", flagSrc: "/flags/uz.svg", label: "Oʻzbekcha" },
+];
+
+const LanguageFlag: React.FC<{ src: string }> = ({ src }) => (
+  <img
+    src={src}
+    alt=""
+    aria-hidden="true"
+    className="h-4 w-4 shrink-0"
+    loading="lazy"
+  />
+);
+
+const normalizeLanguage = (language: string | undefined): SupportedLanguage => {
+  if (supportedLanguages.includes(language as SupportedLanguage)) {
+    return language as SupportedLanguage;
+  }
+
+  return "ko";
+};
+
 const Navbar: React.FC = () => {
   const { user, signOut } = useAuth();
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
 
   // 채팅 안 읽은 개수 업데이트
@@ -75,13 +107,13 @@ const Navbar: React.FC = () => {
   };
 
   const navItems = [
-    { label: "홈", path: "/", icon: Home },
-    { label: "친구 찾기", path: "/friends", icon: Users, protected: true },
-    { label: "내 친구", path: "/my-friends", icon: UserIcon, protected: true },
-    { label: "번개 모임", path: "/meetups", icon: Zap },
-    { label: "소모임", path: "/clubs", icon: Compass },
+    { label: t("navbar.home"), path: "/", icon: Home },
+    { label: t("navbar.findFriends"), path: "/friends", icon: Users, protected: true },
+    { label: t("navbar.myFriends"), path: "/my-friends", icon: UserIcon, protected: true },
+    { label: t("navbar.meetups"), path: "/meetups", icon: Zap },
+    { label: t("navbar.clubs"), path: "/clubs", icon: Compass },
     {
-      label: "채팅",
+      label: t("navbar.chat"),
       path: "/chat",
       icon: MessageSquare,
       protected: true,
@@ -90,10 +122,25 @@ const Navbar: React.FC = () => {
   ];
 
   const filteredItems = navItems.filter((item) => !item.protected || user);
+  const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language);
+  const currentLanguageOption =
+    languageOptions.find((option) => option.code === currentLanguage) ??
+    languageOptions[0];
 
   const isActive = (path: string) => {
     if (path === "/" && location.pathname !== "/") return false;
     return location.pathname.startsWith(path);
+  };
+
+  const handleLanguageChange = (code: SupportedLanguage) => {
+    try {
+      window.localStorage.setItem(languageStorageKey, code);
+    } catch {
+      // Keep language switching usable even if storage is unavailable.
+    }
+
+    void i18n.changeLanguage(code);
+    setIsLanguageMenuOpen(false);
   };
 
   return (
@@ -101,7 +148,7 @@ const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex justify-between items-center h-16 sm:h-20">
           {/* Logo - Hanshin Global Bridge 한 줄 배치 */}
-          <Link to="/" className="flex items-center gap-3 group">
+          <Link to="/" className="flex items-center gap-3 group notranslate" translate="no">
             <div className="w-10 h-10 sm:w-11 sm:h-11 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-200 transition-all duration-300 group-hover:scale-105 group-hover:rotate-3">
               <Globe2 className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
             </div>
@@ -141,6 +188,46 @@ const Navbar: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsLanguageMenuOpen((isOpen) => !isOpen)}
+                className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-100 bg-white px-2 text-xs font-bold text-slate-600 shadow-sm transition-all hover:border-blue-100 hover:text-blue-600 sm:px-3"
+                aria-haspopup="menu"
+                aria-expanded={isLanguageMenuOpen}
+              >
+                <LanguageFlag src={currentLanguageOption.flagSrc} />
+                <span className="max-w-[72px] truncate sm:max-w-none">
+                  {currentLanguageOption.label}
+                </span>
+              </button>
+              {isLanguageMenuOpen && (
+                <div className="absolute right-0 z-[120] mt-2 w-44 overflow-hidden rounded-xl border border-slate-100 bg-white py-1 shadow-xl shadow-slate-200/70">
+                  {languageOptions.map((option) => {
+                    const isSelected = option.code === currentLanguage;
+
+                    return (
+                      <button
+                        key={option.code}
+                        type="button"
+                        onClick={() => handleLanguageChange(option.code)}
+                        className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-bold transition-all ${
+                          isSelected
+                            ? "bg-blue-50 text-blue-600"
+                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        }`}
+                        role="menuitemradio"
+                        aria-checked={isSelected}
+                      >
+                        <LanguageFlag src={option.flagSrc} />
+                        <span>{option.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             {user ? (
               <>
                 <NotificationBell />
@@ -164,13 +251,13 @@ const Navbar: React.FC = () => {
                     )}
                   </div>
                   <span className="hidden sm:inline text-xs font-bold truncate max-w-[80px]">
-                    {user.user_metadata?.name || "내 프로필"}
+                    {user.user_metadata?.name || t("navbar.profile")}
                   </span>
                 </Link>
                 <button
                   onClick={handleSignOut}
                   className="p-2 sm:p-2.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
-                  title="로그아웃"
+                  title={t("navbar.logout")}
                 >
                   <LogOut className="w-5 h-5" />
                 </button>
@@ -181,13 +268,13 @@ const Navbar: React.FC = () => {
                   to="/login"
                   className="px-4 sm:px-5 py-2 sm:py-2.5 text-sm font-bold text-slate-600 hover:text-slate-900 transition-colors"
                 >
-                  로그인
+                  {t("navbar.login")}
                 </Link>
                 <Link
                   to="/signup"
                   className="px-4 sm:px-6 py-2 sm:py-2.5 bg-blue-600 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-100 hover:bg-blue-700 hover:-translate-y-0.5 transition-all"
                 >
-                  가입하기
+                  {t("navbar.signup")}
                 </Link>
               </div>
             )}

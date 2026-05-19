@@ -7,6 +7,7 @@ export interface Meetup {
   purpose: MeetupPurpose;
   language: string;
   meeting_at: string; // ISO String (timestamptz)
+  status?: string | null;
   location: string;
   max_members: number;
   description: string;
@@ -33,4 +34,10 @@ export interface MeetupCreateInput {
   location: string;
   max_members: number;
   description: string;
+}
+
+export interface MeetupFilters {
+  purpose: MeetupPurpose | '전체';
+  language: string;
+  date: string;
 }
