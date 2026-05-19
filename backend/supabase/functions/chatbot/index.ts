@@ -34,6 +34,7 @@ type ChatMessage = {
 
 type MeetupRow = {
   chat_room_id: string;
+  host_id?: string | null;
   title?: string | null;
   purpose?: string | null;
   language?: string | null;
@@ -44,6 +45,7 @@ type MeetupRow = {
 
 type ClubRow = {
   chat_room_id: string;
+  owner_id?: string | null;
   name?: string | null;
   description?: string | null;
   category?: string | null;
@@ -53,6 +55,7 @@ type ClubRow = {
 
 type PublicProfile = {
   id: string;
+  name?: string | null;
   nickname?: string | null;
 };
 
@@ -87,8 +90,6 @@ const SCHEDULE_SYSTEM_PROMPT = `
 [지원 기능]
 1. 전체 일정 출력
 - 사용자가 "전체 일정", "모든 일정", "일정 알려줘"처럼 물으면 제공된 모든 번개모임/소모임 채팅방에서 일정 후보를 찾아 출력한다.
-- 기본 조회에서는 기준 현재 시각보다 이전인 지난 일정은 출력하지 않는다.
-- 사용자가 "지난 일정 포함", "이전 일정 포함", "과거 일정 포함"처럼 명시한 경우에만 지난 일정도 함께 출력한다.
 
 2. 특정 요일별 출력
 - 사용자가 "금일", "오늘", "월요일", "이번 주 토요일", "내일"처럼 날짜나 요일을 지정하면 해당 조건과 관련된 일정만 출력한다.
@@ -102,20 +103,27 @@ const SCHEDULE_SYSTEM_PROMPT = `
 [일정 판단 규칙]
 - 날짜, 요일, 상대 날짜, 시간, 장소, 모임 행동이 포함된 메시지를 일정 후보로 본다.
 - 공식 번개모임 일정이 있으면 우선 참고하되, 채팅에서 취소/연기된 맥락이 있으면 그 맥락을 반영한다.
+- 현재 사용자가 직접 제안하거나 만든 일정 후보는 반드시 출력한다.
 - "못 가", "안 가", "불참", "참석 안", "안 돼", "취소", "미루자", "다시 잡자", "없던 걸로" 같은 거절/취소 표현은 일정 확정 근거로 쓰지 않는다.
 - "못 가는 사람 있어?", "가능한 사람?"처럼 출석 여부를 묻는 질문은 개인의 거절 의사로 보지 않는다.
 - 현재 사용자의 메시지는 "(나)"로 표시된다.
-- 현재 사용자가 긍정 답변을 했으면 "내 응답: 확정"으로 표시한다.
-- 현재 사용자가 거절/불참/불가능 답변을 했으면 "내 응답: 거절"로 표시한다.
-- 현재 사용자의 관련 답변이 없으면 "내 응답: 미응답"으로 표시한다.
+- 주최자는 공식 번개모임이면 host_id 사용자, 공식 소모임이면 owner_id 사용자, 채팅에서 나온 일정이면 일정을 제안한 메시지 작성자로 표시한다.
+- 상태는 반드시 "승인", "거절", "대기" 중 하나로 표시한다.
+- 현재 사용자가 만든 공식 일정이거나 현재 사용자가 직접 제안한 채팅 일정이면 상태를 "승인"으로 표시한다.
+- 현재 사용자가 긍정 답변을 했으면 상태를 "승인"으로 표시한다.
+- 현재 사용자가 거절/불참/불가능 답변을 했으면 상태를 "거절"로 표시한다.
+- 현재 사용자의 관련 답변이 없으면 상태를 "대기"로 표시한다.
 - 제공된 데이터에 없는 날짜, 시간, 장소, 참여자, 결정을 만들지 않는다.
 
 [출력 규칙]
-- 일정은 한 줄에 하나씩 출력한다.
-- 각 일정은 너무 길게 풀어 쓰지 말고 핵심만 간결하게 출력한다.
+- 일정 하나는 반드시 아래 3줄 형식으로 출력한다.
+- 일정 사이에는 빈 줄 하나를 둔다.
+- 각 항목은 너무 길게 풀어 쓰지 말고 핵심만 간결하게 출력한다.
 - 출력이 길어져도 마지막 일정까지 문장이 끊기지 않게 끝까지 완성한다.
-- 가능한 형식:
-  [모임명] 날짜/시간 / 장소: 장소 또는 미정 / 내 응답: 확정|거절|미응답 / 근거: 짧은 근거
+- 출력 형식:
+  일정: 요일과 시간이 포함된 일정, 장소: 장소 또는 미정
+  채팅방: 채팅방 이름, 주최자: 주최자 이름
+  상태: 승인|거절|대기
 - 전체 일정이 없으면 정확히 "${NO_SCHEDULE_MESSAGE}"라고 답한다.
 - 특정 요일/특정 채팅방 검색 결과가 없으면 정확히 "${NO_SEARCH_RESULT_MESSAGE}"라고 답한다.
 - 일정과 무관한 질문이면 정확히 "${SCHEDULE_ONLY_MESSAGE}"라고 답한다.
@@ -278,7 +286,7 @@ function looksIncompleteScheduleAnswer(answer: string) {
   const lastLine = trimmed.split("\n").filter(Boolean).at(-1)?.trim() || "";
 
   return (
-    /(?:\/|:|,|및|장소:|근거:|내 응답:)$/.test(lastLine) ||
+    /(?:\/|:|,|및|장소:|채팅방:|주최자:|상태:)$/.test(lastLine) ||
     /\[[^\]]*$/.test(lastLine) ||
     /\([^)]*$/.test(lastLine)
   );
@@ -398,6 +406,7 @@ function formatKoreanDateTime(value?: string | null) {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
+    weekday: "long",
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -450,10 +459,31 @@ function getRoomTitle(room: ChatRoom, meetups: MeetupRow[], clubs: ClubRow[]) {
   return meetup?.title || club?.name || room.title || "이름 없는 모임";
 }
 
-function groupParticipantsByRoom(participants: ChatParticipant[], profiles: PublicProfile[]) {
-  const profileMap = new Map(
-    profiles.map((profile) => [profile.id, profile.nickname || "사용자"]),
+function createProfileNameMap(profiles: PublicProfile[]) {
+  return new Map(
+    profiles.map((profile) => [profile.id, profile.name || profile.nickname || "사용자"]),
   );
+}
+
+function getProfileName(profileMap: Map<string, string>, userId?: string | null) {
+  if (!userId) return "미정";
+  return profileMap.get(userId) || "사용자";
+}
+
+function getRoomOrganizerName(
+  room: ChatRoom,
+  meetups: MeetupRow[],
+  clubs: ClubRow[],
+  profileMap: Map<string, string>,
+) {
+  const meetup = meetups.find((item) => item.chat_room_id === room.id);
+  const club = clubs.find((item) => item.chat_room_id === room.id);
+
+  return getProfileName(profileMap, meetup?.host_id || club?.owner_id);
+}
+
+function groupParticipantsByRoom(participants: ChatParticipant[], profiles: PublicProfile[]) {
+  const profileMap = createProfileNameMap(profiles);
   const grouped = new Map<string, string[]>();
 
   participants.forEach((participant) => {
@@ -466,7 +496,7 @@ function groupParticipantsByRoom(participants: ChatParticipant[], profiles: Publ
 }
 
 function hasScheduleSignal(content: string) {
-  return /(오늘|금일|내일|모레|이번\s*주|다음\s*주|주말|월요일|화요일|수요일|목요일|금요일|토요일|일요일|월욜|화욜|수욜|목욜|금욜|토욜|일욜|\d{1,2}\s*월|\d{1,2}\s*일|\d{1,2}\s*시|오전|오후|저녁|아침|점심|장소|에서|만나|회의|모임|연습|약속|출발|가시죠|가자|하자|보기로|할까요|합시다)/.test(
+  return /(오늘|금일|내일|모레|이번\s*주|다음\s*주|주말|월요일|화요일|수요일|목요일|금요일|토요일|일요일|월욜|화욜|수욜|목욜|금욜|토욜|일욜|\d{1,2}\s*월|\d{1,2}\s*일|\d{1,2}\s*시|오전|오후|저녁|아침|점심|장소|에서|만나|회의|모임|연습|약속|출발|밥|카페|먹자|보자|잡자|갈래|어때|가시죠|가자|하자|보기로|할까요|합시다)/.test(
     content,
   );
 }
@@ -575,37 +605,47 @@ function formatScheduleCandidateSummary(params: {
   includePastSchedules: boolean;
   referenceNow: Date;
 }) {
-  const profileMap = new Map(
-    params.profiles.map((profile) => [profile.id, profile.nickname || "사용자"]),
-  );
+  const profileMap = createProfileNameMap(params.profiles);
   const lines: string[] = [];
 
   params.rooms.forEach((room) => {
     const roomTitle = getRoomTitle(room, params.meetups, params.clubs);
     const meetup = params.meetups.find((item) => item.chat_room_id === room.id);
     const messages = params.messagesByRoom.get(room.id) || [];
+    const roomOrganizer = getRoomOrganizerName(room, params.meetups, params.clubs, profileMap);
 
     const shouldShowOfficialSchedule =
       meetup &&
       (params.includePastSchedules || !isPastDateTime(meetup.meeting_at, params.referenceNow));
 
     if (shouldShowOfficialSchedule && (meetup.meeting_at || meetup.location)) {
+      const statusHint = meetup.host_id && meetup.host_id === params.currentUserId ? "승인" : "대기";
       lines.push(
         `[${roomTitle}] 공식 일정 후보: ${formatKoreanDateTime(meetup.meeting_at)} / 장소: ${
           meetup.location || "미정"
-        } / 설명: ${meetup.description || ""}`,
+        } / 주최자: ${roomOrganizer} / 상태 힌트: ${statusHint} / 설명: ${
+          meetup.description || ""
+        }`,
       );
     }
 
     getRelevantMessages(messages)
       .filter((message) => hasScheduleSignal(message.content) || hasResponseSignal(message.content))
       .forEach((message) => {
-        const sender = profileMap.get(message.sender_id) || "사용자";
+        const sender = getProfileName(profileMap, message.sender_id);
         const meLabel = message.sender_id === params.currentUserId ? " (나)" : "";
+        const isScheduleCandidate = hasScheduleSignal(message.content);
+        const isMyScheduleProposal = isScheduleCandidate && message.sender_id === params.currentUserId;
+        const label = isScheduleCandidate
+          ? isMyScheduleProposal
+            ? "내가 제안한 일정 후보"
+            : "채팅 일정 후보"
+          : "상태 판단 참고 메시지";
+        const statusHint = isMyScheduleProposal ? "승인" : isScheduleCandidate ? "대기" : "상태 판단 참고";
         lines.push(
-          `[${roomTitle}] 채팅 일정 후보: [${formatKoreanDateTime(
+          `[${roomTitle}] ${label}: [${formatKoreanDateTime(
             message.created_at,
-          )}] ${sender}${meLabel}: ${message.content}`,
+          )}] 주최자: ${sender}${meLabel} / 상태 힌트: ${statusHint} / 내용: ${message.content}`,
         );
       });
   });
@@ -630,9 +670,8 @@ function formatRoomContext(params: {
   const roomTitle = getRoomTitle(room, meetups, clubs);
   const meetup = meetups.find((item) => item.chat_room_id === room.id);
   const club = clubs.find((item) => item.chat_room_id === room.id);
-  const profileMap = new Map(
-    profiles.map((profile) => [profile.id, profile.nickname || "사용자"]),
-  );
+  const profileMap = createProfileNameMap(profiles);
+  const roomOrganizer = getRoomOrganizerName(room, meetups, clubs, profileMap);
   const shouldShowOfficialSchedule =
     meetup &&
     (params.includePastSchedules || !isPastDateTime(meetup.meeting_at, params.referenceNow));
@@ -641,6 +680,8 @@ function formatRoomContext(params: {
     ? [
         "종류: 번개모임",
         `모임명: ${roomTitle}`,
+        `주최자: ${roomOrganizer}`,
+        `현재 사용자 생성 여부: ${meetup.host_id === currentUserId ? "예" : "아니오"}`,
         `공식 일정: ${
           shouldShowOfficialSchedule
             ? formatKoreanDateTime(meetup.meeting_at)
@@ -654,6 +695,8 @@ function formatRoomContext(params: {
     : [
         "종류: 소모임",
         `모임명: ${roomTitle}`,
+        `주최자: ${roomOrganizer}`,
+        `현재 사용자 생성 여부: ${club?.owner_id === currentUserId ? "예" : "아니오"}`,
         `분류: ${club?.category || "미정"}`,
         `언어: ${club?.language || "미정"}`,
         `상태: ${club?.status || "미정"}`,
@@ -664,9 +707,19 @@ function formatRoomContext(params: {
   const chatText =
     relevantMessages
       .map((message) => {
-        const sender = profileMap.get(message.sender_id) || "사용자";
+        const sender = getProfileName(profileMap, message.sender_id);
         const meLabel = message.sender_id === currentUserId ? " (나)" : "";
-        return `[${formatKoreanDateTime(message.created_at)}] ${sender}${meLabel}: ${message.content}`;
+        const markers: string[] = [];
+        if (hasScheduleSignal(message.content)) {
+          markers.push(message.sender_id === currentUserId ? "내가 제안한 일정 후보" : "일정 후보");
+        }
+        if (hasResponseSignal(message.content)) {
+          markers.push("상태 판단 참고");
+        }
+        const markerText = markers.length > 0 ? ` [${markers.join(", ")}]` : "";
+        return `[${formatKoreanDateTime(
+          message.created_at,
+        )}] ${sender}${meLabel}${markerText}: ${message.content}`;
       })
       .join("\n") || "일정 판단에 참고할 최근 채팅 메시지 없음";
 
@@ -731,6 +784,9 @@ ${params.question}
 - "금일"은 "오늘"과 동일하다.
 - 지난 일정 포함 여부가 "미포함"이면 기준 현재 시각보다 이전인 일정은 출력하지 않는다.
 - 지난 일정 포함 여부가 "포함"이면 기준 현재 시각보다 이전인 일정도 함께 출력한다.
+- "내가 제안한 일정 후보"는 현재 사용자가 만든 일정이므로 출력 대상이며 상태는 "승인"이다.
+- "상태 판단 참고 메시지"는 일정 자체가 아니라 승인/거절/대기 상태 판단 근거로만 사용한다.
+- 출력 상태 표기는 반드시 승인, 거절, 대기 중 하나만 사용한다.
 
 현재 사용자:
 ${params.currentUserId || "확인 불가"}이며, 채팅 메시지에서는 "(나)"로 표시된다.
@@ -847,7 +903,7 @@ Deno.serve(async (req: Request) => {
         "meetups",
         {
           chat_room_id: toInList(roomIds),
-          select: "chat_room_id,title,purpose,language,meeting_at,location,description",
+          select: "chat_room_id,host_id,title,purpose,language,meeting_at,location,description",
         },
         authHeader,
         [],
@@ -856,7 +912,7 @@ Deno.serve(async (req: Request) => {
         "clubs",
         {
           chat_room_id: toInList(roomIds),
-          select: "chat_room_id,name,description,category,language,status",
+          select: "chat_room_id,owner_id,name,description,category,language,status",
         },
         authHeader,
         [],
@@ -897,6 +953,8 @@ Deno.serve(async (req: Request) => {
       new Set([
         ...allMessages.map((message) => message.sender_id),
         ...participants.map((participant) => participant.user_id),
+        ...meetups.map((meetup) => meetup.host_id).filter((id): id is string => Boolean(id)),
+        ...clubs.map((club) => club.owner_id).filter((id): id is string => Boolean(id)),
       ]),
     ).slice(0, 160);
     const profilesResult =
@@ -905,7 +963,7 @@ Deno.serve(async (req: Request) => {
             "public_profiles",
             {
               id: toInList(profileIds),
-              select: "id,nickname",
+              select: "id,name",
             },
             authHeader,
             [],
