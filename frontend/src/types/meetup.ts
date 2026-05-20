@@ -1,5 +1,7 @@
 export type MeetupPurpose = '밥약' | '카페' | '회화 연습' | '산책' | '문화 교류' | '스터디';
 
+export type MeetupStatusTab = 'ongoing' | 'completed';
+
 export interface Meetup {
   id: string;
   host_id: string;

@@ -562,6 +562,11 @@ const uz = {
     kickTitle: "A'zoni chiqarish",
   },
   meetups: {
+    statusTabs: {
+      label: "Uchrashuv holati",
+      ongoing: "Davom etmoqda",
+      completed: "Tugagan",
+    },
     page: {
       badge: "Quick & Fun",
       title: "Tezkor uchrashuvlar",

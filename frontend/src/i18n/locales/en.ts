@@ -561,6 +561,11 @@ const en = {
     kickTitle: "Remove member",
   },
   meetups: {
+    statusTabs: {
+      label: "Meetup status",
+      ongoing: "Ongoing",
+      completed: "Completed",
+    },
     page: {
       badge: "Quick & Fun",
       title: "Meetups",
