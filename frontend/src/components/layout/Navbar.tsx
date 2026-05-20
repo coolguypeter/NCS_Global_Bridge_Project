@@ -73,12 +73,80 @@ const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [isHomeDarkNav, setIsHomeDarkNav] = useState(false);
+
+  useEffect(() => {
+    let frameId: number | null = null;
+
+    const scheduleNavState = (value: boolean) => {
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+
+      frameId = window.requestAnimationFrame(() => {
+        setIsHomeDarkNav(value);
+        frameId = null;
+      });
+    };
+
+    if (location.pathname !== "/") {
+      scheduleNavState(false);
+      return () => {
+        if (frameId !== null) {
+          window.cancelAnimationFrame(frameId);
+        }
+      };
+    }
+
+    const updateNavSurface = () => {
+      const navProbeY = 80;
+      const lightSurfaces = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-home-light-surface]")
+      );
+      const darkSurfaces = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-home-dark-surface]")
+      );
+
+      const isOnLightSurface = lightSurfaces.some((surface) => {
+        const rect = surface.getBoundingClientRect();
+        return rect.top <= navProbeY && rect.bottom > 0;
+      });
+
+      if (isOnLightSurface) {
+        scheduleNavState(false);
+        return;
+      }
+
+      const isOnDarkSurface = darkSurfaces.some((surface) => {
+        const rect = surface.getBoundingClientRect();
+        return rect.top <= navProbeY && rect.bottom >= navProbeY;
+      });
+
+      scheduleNavState(isOnDarkSurface);
+    };
+
+    updateNavSurface();
+    window.addEventListener("scroll", updateNavSurface, { passive: true });
+    window.addEventListener("resize", updateNavSurface);
+
+    return () => {
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+
+      window.removeEventListener("scroll", updateNavSurface);
+      window.removeEventListener("resize", updateNavSurface);
+    };
+  }, [location.pathname]);
 
   // 채팅 안 읽은 개수 업데이트
   useEffect(() => {
     if (!user) {
-      setUnreadChatCount(0);
-      return;
+      const timeoutId = window.setTimeout(() => {
+        setUnreadChatCount(0);
+      }, 0);
+
+      return () => window.clearTimeout(timeoutId);
     }
 
     let isMounted = true;
@@ -162,7 +230,13 @@ const Navbar: React.FC = () => {
   };
 
   return (
-    <nav className="sticky top-0 z-[100] bg-white/80 backdrop-blur-lg border-b border-slate-100">
+    <nav
+      className={`sticky top-0 z-[100] border-b transition-colors duration-300 ${
+        isHomeDarkNav
+          ? "border-transparent bg-transparent"
+          : "border-slate-100 bg-white/80 backdrop-blur-lg"
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex justify-between items-center h-16 sm:h-20">
           {/* Logo - Hanshin Global Bridge 한 줄 배치 */}
@@ -171,10 +245,18 @@ const Navbar: React.FC = () => {
               <Globe2 className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tighter leading-tight">
+              <span
+                className={`text-xl sm:text-2xl font-black tracking-tighter leading-tight ${
+                  isHomeDarkNav ? "text-white" : "text-slate-900"
+                }`}
+              >
                 Hanshin<span className="text-blue-600">Global</span>
               </span>
-              <span className="text-sm sm:text-base font-bold text-slate-400 tracking-tight">
+              <span
+                className={`text-sm sm:text-base font-bold tracking-tight ${
+                  isHomeDarkNav ? "text-white/55" : "text-slate-400"
+                }`}
+              >
                 Bridge
               </span>
             </div>
@@ -188,12 +270,24 @@ const Navbar: React.FC = () => {
                 to={item.path}
                 className={`px-3 xl:px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 relative ${
                   isActive(item.path)
-                    ? "bg-blue-50 text-blue-600"
-                    : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
+                    ? isHomeDarkNav
+                      ? "bg-white/10 text-white"
+                      : "bg-blue-50 text-blue-600"
+                    : isHomeDarkNav
+                      ? "text-white/65 hover:bg-white/10 hover:text-white"
+                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
                 }`}
               >
                 <item.icon
-                  className={`w-4 h-4 ${isActive(item.path) ? "text-blue-600" : "text-slate-400"}`}
+                  className={`w-4 h-4 ${
+                    isActive(item.path)
+                      ? isHomeDarkNav
+                        ? "text-white"
+                        : "text-blue-600"
+                      : isHomeDarkNav
+                        ? "text-white/45"
+                        : "text-slate-400"
+                  }`}
                 />
                 {item.label}
                 {item.badge !== undefined && (
@@ -210,7 +304,11 @@ const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsLanguageMenuOpen((isOpen) => !isOpen)}
-                className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-100 bg-white px-2 text-xs font-bold text-slate-600 shadow-sm transition-all hover:border-blue-100 hover:text-blue-600 sm:px-3"
+                className={`flex h-10 items-center gap-1.5 rounded-xl border px-2 text-xs font-bold transition-all sm:px-3 ${
+                  isHomeDarkNav
+                    ? "border-white/10 bg-white/10 text-white/75 shadow-none hover:border-white/20 hover:text-white"
+                    : "border-slate-100 bg-white text-slate-600 shadow-sm hover:border-blue-100 hover:text-blue-600"
+                }`}
                 aria-haspopup="menu"
                 aria-expanded={isLanguageMenuOpen}
               >
@@ -252,8 +350,12 @@ const Navbar: React.FC = () => {
                   to="/profile"
                   className={`flex items-center gap-2 p-1.5 sm:pl-1.5 sm:pr-4 rounded-full transition-all border ${
                     isActive("/profile")
-                      ? "bg-blue-50 border-blue-100 text-blue-600"
-                      : "border-slate-100 hover:bg-slate-50 text-slate-600"
+                      ? isHomeDarkNav
+                        ? "border-white/15 bg-white/10 text-white"
+                        : "bg-blue-50 border-blue-100 text-blue-600"
+                      : isHomeDarkNav
+                        ? "border-white/10 text-white/75 hover:bg-white/10"
+                        : "border-slate-100 hover:bg-slate-50 text-slate-600"
                   }`}
                 >
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-100 border border-white shadow-sm overflow-hidden flex items-center justify-center">
@@ -273,7 +375,11 @@ const Navbar: React.FC = () => {
                 </Link>
                 <button
                   onClick={handleSignOut}
-                  className="p-2 sm:p-2.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                  className={`p-2 sm:p-2.5 rounded-xl transition-all ${
+                    isHomeDarkNav
+                      ? "text-white/50 hover:bg-white/10 hover:text-white"
+                      : "text-slate-400 hover:text-red-500 hover:bg-red-50"
+                  }`}
                   title={t("navbar.logout")}
                 >
                   <LogOut className="w-5 h-5" />
@@ -283,13 +389,21 @@ const Navbar: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Link
                   to="/login"
-                  className="px-4 sm:px-5 py-2 sm:py-2.5 text-sm font-bold text-slate-600 hover:text-slate-900 transition-colors"
+                  className={`px-4 sm:px-5 py-2 sm:py-2.5 text-sm font-bold transition-colors ${
+                    isHomeDarkNav
+                      ? "text-white/70 hover:text-white"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
                 >
                   {t("navbar.login")}
                 </Link>
                 <Link
                   to="/signup"
-                  className="px-4 sm:px-6 py-2 sm:py-2.5 bg-blue-600 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-100 hover:bg-blue-700 hover:-translate-y-0.5 transition-all"
+                  className={`px-4 sm:px-6 py-2 sm:py-2.5 text-white text-sm font-bold rounded-xl transition-all ${
+                    isHomeDarkNav
+                      ? "bg-white/10 shadow-none hover:bg-white/15"
+                      : "bg-blue-600 shadow-lg shadow-blue-100 hover:bg-blue-700 hover:-translate-y-0.5"
+                  }`}
                 >
                   {t("navbar.signup")}
                 </Link>
@@ -298,7 +412,11 @@ const Navbar: React.FC = () => {
 
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="lg:hidden p-2 text-slate-500 hover:bg-slate-50 rounded-xl transition-all"
+              className={`lg:hidden p-2 rounded-xl transition-all ${
+                isHomeDarkNav
+                  ? "text-white/70 hover:bg-white/10"
+                  : "text-slate-500 hover:bg-slate-50"
+              }`}
             >
               {isMenuOpen ? (
                 <X className="w-6 h-6" />

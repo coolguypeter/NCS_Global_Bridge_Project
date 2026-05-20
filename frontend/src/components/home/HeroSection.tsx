@@ -1,75 +1,49 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import { Users, Zap, ArrowRight } from "lucide-react";
+import { useAuth } from "../../contexts/AuthContext";
 
 const HeroSection: React.FC = () => {
-  const { t } = useTranslation();
+  const { user } = useAuth();
 
   return (
-    <section className="relative overflow-hidden bg-white pt-16 pb-24 md:pt-24 md:pb-32">
-      {/* Background Decorative Elements */}
-      <div className="absolute top-0 right-0 -translate-y-1/4 translate-x-1/4 transform opacity-10">
-        <div className="h-[600px] w-[600px] rounded-full bg-blue-600 blur-3xl"></div>
+    <section className="overflow-hidden bg-white text-center">
+      <div className="mx-auto flex min-h-[calc(100vh-80px)] max-w-[760px] flex-col items-center justify-center px-4 pb-16 pt-16 sm:px-6 md:pt-20">
+        <h1 className="mx-auto max-w-[720px] text-[36px] font-semibold leading-[1.02] tracking-[0] text-[#1d1d1f] sm:text-[48px] md:text-[64px]">
+          HANSHIN GLOBAL BRIDGE
+        </h1>
+
+        <p className="mx-auto mt-5 max-w-[620px] text-[15px] leading-[1.45] text-[#1d1d1f] sm:text-[17px]">
+          자연스럽게 친구가 되고 교류할 수 있는 우리만의 공간입니다.
+        </p>
+
+        {!user && (
+          <Link
+            to="/signup"
+            className="mt-7 inline-flex min-h-10 items-center justify-center rounded-full bg-[#0066cc] px-6 py-2.5 text-[14px] font-normal text-white transition-opacity hover:opacity-90 active:scale-95"
+          >
+            시작하기
+          </Link>
+        )}
       </div>
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-sm font-semibold mb-6 animate-fade-in">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
-            </span>
-            {t("home.hero.badge")}
-          </div>
-
-          <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-gray-900 mb-6 leading-tight">
-            {t("home.hero.titleLine1")} <br className="hidden md:block" />
-            {t("home.hero.titleLine2Prefix")}{" "}
-            <span className="text-blue-600">{t("home.hero.titleHighlight")}</span>
-          </h1>
-
-          <p className="max-w-2xl mx-auto text-lg md:text-xl text-gray-600 mb-10 leading-relaxed">
-            {t("home.hero.descriptionLine1")}{" "}
-            <br className="hidden sm:block" />
-            {t("home.hero.descriptionLine2")}
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              to="/friends"
-              className="w-full sm:w-auto btn-primary py-4 px-8 text-lg flex items-center justify-center gap-2 group"
-            >
-              <Users className="w-5 h-5" />
-              {t("home.hero.ctaFindFriends")}
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </Link>
-            <Link
-              to="/meetups"
-              className="w-full sm:w-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 px-8 py-4 rounded-lg font-medium text-lg transition-colors flex items-center justify-center gap-2"
-            >
-              <Zap className="w-5 h-5 text-yellow-500" />
-              {t("home.hero.ctaMeetups")}
-            </Link>
-          </div>
-
-          <div className="mt-12 flex items-center justify-center gap-8 text-sm text-gray-400">
-            <div className="flex flex-col items-center">
-              <span className="text-gray-900 font-bold text-lg">500+</span>
-              <span>{t("home.hero.statsStudents")}</span>
-            </div>
-            <div className="h-8 w-px bg-gray-200"></div>
-            <div className="flex flex-col items-center">
-              <span className="text-gray-900 font-bold text-lg">20+</span>
-              <span>{t("home.hero.statsCountries")}</span>
-            </div>
-            <div className="h-8 w-px bg-gray-200"></div>
-            <div className="flex flex-col items-center">
-              <span className="text-gray-900 font-bold text-lg">100+</span>
-              <span>{t("home.hero.statsMeetups")}</span>
-            </div>
-          </div>
-        </div>
+      <div className="relative h-[70vh] bg-[#111113]" data-home-dark-surface>
+        <div className="absolute inset-x-0 top-0 h-[44vh] bg-gradient-to-b from-white via-white/80 via-35% to-[#111113]" />
+        <div
+          aria-hidden="true"
+          className="absolute bottom-[30%] left-[-10%] h-px w-[120%] rotate-[-7deg] bg-white/10"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute bottom-[10%] right-[-12%] h-px w-[90%] rotate-[-8deg] bg-white/10"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute left-[18%] top-24 h-[calc(100%-6rem)] w-px bg-white/5"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute right-[16%] top-24 h-[calc(100%-6rem)] w-px bg-white/5"
+        />
       </div>
     </section>
   );
