@@ -561,6 +561,11 @@ const vi = {
     kickTitle: "Xóa thành viên",
   },
   meetups: {
+    statusTabs: {
+      label: "Trạng thái buổi gặp",
+      ongoing: "Đang diễn ra",
+      completed: "Đã kết thúc",
+    },
     page: {
       badge: "Quick & Fun",
       title: "Gặp mặt nhanh",

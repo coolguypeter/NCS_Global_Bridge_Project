@@ -561,6 +561,11 @@ const ko = {
     kickTitle: "멤버 강제퇴장",
   },
   meetups: {
+    statusTabs: {
+      label: "번개 모임 상태",
+      ongoing: "진행중",
+      completed: "진행완료",
+    },
     page: {
       badge: "Quick & Fun",
       title: "번개 모임",
