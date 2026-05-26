@@ -61,12 +61,16 @@ export default function ScheduleChatbot({ onClose }: ScheduleChatbotProps) {
       ]);
     } catch (error) {
       console.error("Failed to ask schedule chatbot:", error);
+      const errorMessage =
+        error instanceof Error && error.message.trim()
+          ? error.message
+          : t("chat.scheduleBot.error");
       setMessages((prev) => [
         ...prev,
         {
           id: createMessageId(),
           role: "assistant",
-          content: t("chat.scheduleBot.error"),
+          content: errorMessage,
         },
       ]);
     } finally {

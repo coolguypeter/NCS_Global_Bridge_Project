@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ko } from '../locales/ko';
 import { en } from '../locales/en';
 import { vi } from '../locales/vi';
@@ -16,7 +17,7 @@ const translations: Record<Language, any> = { ko, en, vi, uz };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   // LocalStorage에서 언어 설정을 불러오거나 기본값 'ko' 사용
   const [language, setLangState] = useState<Language>(() => {
     const saved = localStorage.getItem('app_language');

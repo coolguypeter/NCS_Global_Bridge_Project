@@ -4,8 +4,8 @@ import { Calendar, Clock, MapPin, Users, Globe, Zap, Loader2, MessageSquare, Use
 import { useNavigate } from 'react-router-dom';
 import type { Meetup } from '../../types/meetup';
 import { meetupService } from '../../services/meetupService';
-import { supabase } from '../../lib/supabase';
-import { translateTexts } from '../../services/translationService';
+import { normalizeTranslationLanguage, translateTexts } from '../../services/translationService';
+import { useAuth } from '../../contexts/AuthContext';
 import ReportModal from '../common/ReportModal';
 
 interface MeetupCardProps {
@@ -16,8 +16,8 @@ interface MeetupCardProps {
 const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [translatedMeetupText, setTranslatedMeetupText] = useState({
     title: meetup.title,
@@ -25,15 +25,11 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
   });
   
   const meetingDate = new Date(meetup.meeting_at);
+  const currentUserId = user?.id ?? null;
+  const currentLanguage = normalizeTranslationLanguage(i18n.resolvedLanguage || i18n.language);
   const isExpired = meetingDate < new Date();
   const participantCount = meetup.participants?.length || 0;
   const isFull = participantCount >= meetup.max_members;
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setCurrentUserId(data.user?.id || null);
-    });
-  }, []);
 
   useEffect(() => {
     let isActive = true;
@@ -44,7 +40,11 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
 
     setTranslatedMeetupText(originalText);
 
-    translateTexts([originalText.title, originalText.description], i18n.language).then(
+    if (currentLanguage === 'ko') {
+      return;
+    }
+
+    translateTexts([originalText.title, originalText.description], currentLanguage).then(
       ([title, description]) => {
         if (!isActive) return;
 
@@ -58,7 +58,7 @@ const MeetupCard: React.FC<MeetupCardProps> = ({ meetup, onUpdate }) => {
     return () => {
       isActive = false;
     };
-  }, [meetup.title, meetup.description, i18n.language]);
+  }, [meetup.title, meetup.description, currentLanguage]);
 
   const isJoined = meetup.participants?.some(p => p.user_id === currentUserId);
   const isHost = meetup.host_id === currentUserId;

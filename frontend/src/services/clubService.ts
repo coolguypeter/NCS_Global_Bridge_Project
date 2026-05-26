@@ -1,17 +1,17 @@
 import { supabase } from '../lib/supabase';
-import type { Club, ClubCreateInput, ClubJoinRequest } from '../types/club';
+import type { Club, ClubCreateInput } from '../types/club';
+import { getCurrentSessionUser } from './authSession';
 
 export const clubService = {
   // 소모임 목록 조회
   async getClubs(filters?: { category?: string; language?: string; status?: string }) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     
     let query = supabase
       .from('clubs')
       .select(`
         *,
-        members:club_members(user_id, role),
-        join_requests:club_join_requests(user_id, status)
+        members:club_members(user_id, role)
       `)
       .order('created_at', { ascending: false });
 
@@ -24,14 +24,26 @@ export const clubService = {
     if (!clubs || clubs.length === 0) return [];
 
     const ownerIds = Array.from(new Set(clubs.map(c => c.owner_id)));
-    const { data: profiles } = await supabase
-      .from('public_profiles')
-      .select('id, nickname, department, profile_image_url')
-      .in('id', ownerIds);
+    const clubIds = clubs.map(c => c.id);
+    const [profilesRes, myRequestsRes] = await Promise.all([
+      supabase
+        .from('public_profiles')
+        .select('id, nickname, department, profile_image_url')
+        .in('id', ownerIds),
+      user
+        ? supabase
+            .from('club_join_requests')
+            .select('club_id, status')
+            .eq('user_id', user.id)
+            .in('club_id', clubIds)
+        : Promise.resolve({ data: [] })
+    ]);
+
+    const profiles = profilesRes.data || [];
+    const myRequests = myRequestsRes.data || [];
 
     return clubs.map(club => {
-      // 내 요청 상태 파악
-      const myReq = (club.join_requests as any[])?.find(r => r.user_id === user?.id);
+      const myReq = myRequests.find((request: any) => request.club_id === club.id);
       const profile = profiles?.find(p => p.id === club.owner_id);
       return {
         ...club,
@@ -48,7 +60,7 @@ export const clubService = {
 
   // 상세 조회 (가입 요청 목록 포함)
   async getClubById(id: string) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     
     const { data: club, error } = await supabase
       .from('clubs')
@@ -118,7 +130,7 @@ export const clubService = {
 
   // 요청 취소
   async cancelJoinRequest(clubId: string) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     const { error } = await supabase
       .from('club_join_requests')
       .delete()

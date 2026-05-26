@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { Users, Globe, ChevronRight, User, Loader2, Compass, Clock, AlertTriangle } from 'lucide-react';
 import type { Club } from '../../types/club';
 import { clubService } from '../../services/clubService';
-import { supabase } from '../../lib/supabase';
 import { normalizeTranslationLanguage, translateTexts } from '../../services/translationService';
+import { useAuth } from '../../contexts/AuthContext';
 import ReportModal from '../common/ReportModal';
 
 interface ClubCardProps {
@@ -16,19 +16,16 @@ interface ClubCardProps {
 const ClubCard: React.FC<ClubCardProps> = ({ club, onUpdate }) => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [translatedClubText, setTranslatedClubText] = useState({
     name: club.name,
     description: club.description,
   });
   const translationRequestId = useRef(0);
+  const currentUserId = user?.id ?? null;
   const currentLanguage = normalizeTranslationLanguage(i18n.resolvedLanguage || i18n.language);
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id || null));
-  }, []);
 
   useEffect(() => {
     const requestId = ++translationRequestId.current;

@@ -1,10 +1,12 @@
 import { supabase } from '../lib/supabase';
 import type { FriendRequest, AcceptFriendRequestResponse } from '../types/friend';
+import type { UserProfile } from '../types/user';
+import { getCurrentSessionUser } from './authSession';
 
 export const friendService = {
   // 1. 친구 요청 보내기
   async sendFriendRequest(receiverId: string): Promise<void> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     if (!user) throw new Error('인증이 필요합니다.');
 
     const { error } = await supabase
@@ -25,7 +27,7 @@ export const friendService = {
 
   // 2. 받은 친구 요청 목록 조회
   async getReceivedRequests(): Promise<FriendRequest[]> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     if (!user) return [];
 
     const { data, error } = await supabase
@@ -51,7 +53,7 @@ export const friendService = {
 
   // 3. 보낸 친구 요청 목록 조회
   async getSentRequests(): Promise<FriendRequest[]> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     if (!user) return [];
 
     const { data, error } = await supabase
@@ -97,7 +99,7 @@ export const friendService = {
 
   // 6. 친구 삭제 (RPC 호출 + 수동 삭제 Fallback)
   async removeFriend(otherUserId: string): Promise<{ success: boolean; message: string }> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     if (!user) throw new Error('인증이 필요합니다.');
 
     try {
@@ -139,7 +141,7 @@ export const friendService = {
 
   // 7. 현재 사용자의 모든 친구 관계 조회
   async getFriendships(): Promise<any[]> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     if (!user) return [];
 
     const { data, error } = await supabase
@@ -153,7 +155,7 @@ export const friendService = {
 
   // 8. 현재 사용자의 친구 프로필 목록 조회
   async getFriends(): Promise<UserProfile[]> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     if (!user) return [];
 
     const { data, error } = await supabase

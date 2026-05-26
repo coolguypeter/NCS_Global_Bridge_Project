@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarDays } from "lucide-react";
-import ScheduleChatbot from "./ScheduleChatbot";
+
+const ScheduleChatbot = lazy(() => import("./ScheduleChatbot"));
 
 export default function ScheduleChatbotButton() {
   const { t } = useTranslation();
@@ -9,7 +10,15 @@ export default function ScheduleChatbotButton() {
 
   return (
     <div className="fixed bottom-4 right-4 z-[120] sm:bottom-6 sm:right-6">
-      {isOpen && <ScheduleChatbot onClose={() => setIsOpen(false)} />}
+      {isOpen && (
+        <Suspense
+          fallback={
+            <div className="mb-3 h-[360px] w-[calc(100vw-32px)] max-w-[460px] rounded-lg border border-slate-200 bg-white shadow-2xl" />
+          }
+        >
+          <ScheduleChatbot onClose={() => setIsOpen(false)} />
+        </Suspense>
+      )}
 
       <button
         type="button"

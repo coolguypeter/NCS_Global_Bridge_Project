@@ -5,7 +5,7 @@ const supabaseAnonKey = 'YOUR_ANON_KEY'; // I don't have this
 
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-async function checkData() {
+export async function checkData() {
   const { data: publicProfiles, error: pError } = await supabase
     .from('public_profiles')
     .select('*')

@@ -1,8 +1,28 @@
 import { supabase } from '../lib/supabase';
 import type { ChatMessage, ChatRoomDisplay } from '../types/chat';
 import type { UserProfile } from '../types/user';
+import { getCurrentSessionUser, getCurrentSessionUserId } from './authSession';
 
 console.log('chatService.ts loaded - v2');
+
+const CHAT_ROOM_MESSAGE_LOOKBACK_LIMIT = 300;
+const UNREAD_MESSAGE_LOOKBACK_LIMIT = 500;
+
+const toUserProfile = (profile: any): UserProfile => ({
+  id: profile.id,
+  email: profile.email,
+  name: profile.name ?? profile.nickname ?? '',
+  student_id: profile.student_id,
+  department: profile.department ?? '',
+  nationality: profile.nationality ?? '',
+  role: profile.role ?? 'international',
+  languages: profile.languages ?? [],
+  interests: profile.interests ?? [],
+  bio: profile.bio ?? null,
+  profile_image_url: profile.profile_image_url ?? null,
+  created_at: profile.created_at,
+  updated_at: profile.updated_at
+});
 
 export const chatService = {
   // 1. 친구와 1:1 채팅방 가져오기 또는 생성
@@ -20,12 +40,12 @@ export const chatService = {
     if (!participant || !participant.profile) return undefined;
     const profile = Array.isArray(participant.profile) ? participant.profile[0] : participant.profile;
     if (!profile) return undefined;
-    return profile as UserProfile;
+    return toUserProfile(profile);
   },
 
   // 2. 내 채팅방 목록 조회 (1:1, 번개모임, 소모임 포함)
   async getMyChatRooms(): Promise<ChatRoomDisplay[]> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     if (!user) return [];
 
     // 1. 참여 중인 방 ID 조회
@@ -51,13 +71,15 @@ export const chatService = {
     const allParticipantIds = Array.from(new Set(roomsRes.data.flatMap(r => r.participants?.map((p: any) => p.user_id) || [])));
     const [profilesRes, messagesRes] = await Promise.all([
       supabase.from('public_profiles').select('id, nickname, department, profile_image_url').in('id', allParticipantIds),
-      supabase.from('messages').select('id, room_id, content, created_at, sender_id').in('room_id', roomIds).order('created_at', { ascending: false })
+      supabase
+        .from('messages')
+        .select('id, room_id, content, created_at, sender_id')
+        .in('room_id', roomIds)
+        .order('created_at', { ascending: false })
+        .limit(CHAT_ROOM_MESSAGE_LOOKBACK_LIMIT)
     ]);
 
-    const mappedProfiles = profilesRes.data?.map(p => ({
-      ...p,
-      name: p.nickname
-    })) || [];
+    const mappedProfiles = profilesRes.data?.map(toUserProfile) || [];
 
     return roomsRes.data
       .filter(room => {
@@ -87,7 +109,7 @@ export const chatService = {
           return {
             id: room.id,
             type: '1to1' as const,
-            otherParticipant: profile as UserProfile,
+            otherParticipant: profile,
             lastMessage: lastMsg?.content,
             lastMessageTime: lastMsg?.created_at,
             unreadCount
@@ -96,16 +118,103 @@ export const chatService = {
       });
   },
 
+  async getChatRoom(roomId: string): Promise<ChatRoomDisplay | null> {
+    const user = await getCurrentSessionUser();
+    if (!user) return null;
+
+    const { data: myPart, error: partError } = await supabase
+      .from('chat_participants')
+      .select('last_read_at')
+      .eq('room_id', roomId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (partError || !myPart) return null;
+
+    const { data: room, error: roomError } = await supabase
+      .from('chat_rooms')
+      .select('id, type, title, updated_at, participants:chat_participants(user_id)')
+      .eq('id', roomId)
+      .single();
+
+    if (roomError || !room) throw roomError;
+
+    if (room.type === 'meetup') {
+      const { data: meetup } = await supabase
+        .from('meetups')
+        .select('chat_room_id')
+        .eq('chat_room_id', roomId)
+        .maybeSingle();
+      if (!meetup) return null;
+    }
+
+    if (room.type === 'club') {
+      const { data: club } = await supabase
+        .from('clubs')
+        .select('chat_room_id')
+        .eq('chat_room_id', roomId)
+        .maybeSingle();
+      if (!club) return null;
+    }
+
+    const participants = (room as any).participants as Array<{ user_id: string }> | undefined;
+    const participantIds = participants?.map(p => p.user_id) || [];
+    const [profilesRes, messagesRes] = await Promise.all([
+      participantIds.length > 0
+        ? supabase.from('public_profiles').select('id, nickname, department, profile_image_url').in('id', participantIds)
+        : Promise.resolve({ data: [] }),
+      supabase
+        .from('messages')
+        .select('id, room_id, content, created_at, sender_id')
+        .eq('room_id', roomId)
+        .order('created_at', { ascending: false })
+        .limit(UNREAD_MESSAGE_LOOKBACK_LIMIT)
+    ]);
+
+    const mappedProfiles = profilesRes.data?.map(toUserProfile) || [];
+    const messages = messagesRes.data || [];
+    const lastMsg = messages.length > 0 ? messages[0] : null;
+    const lastRead = myPart.last_read_at ? new Date(myPart.last_read_at).getTime() : 0;
+    const unreadCount = messages.filter(m => m.sender_id !== user.id && new Date(m.created_at).getTime() > lastRead).length;
+
+    if (room.type === 'meetup' || room.type === 'club') {
+      return {
+        id: room.id,
+        type: room.type,
+        title: room.title || (room.type === 'club' ? 'Club chat' : 'Meetup chat'),
+        lastMessage: lastMsg?.content,
+        lastMessageTime: lastMsg?.created_at,
+        unreadCount
+      };
+    }
+
+    const otherPartId = participants?.find(p => p.user_id !== user.id)?.user_id;
+    return {
+      id: room.id,
+      type: '1to1',
+      otherParticipant: mappedProfiles.find(p => p.id === otherPartId),
+      lastMessage: lastMsg?.content,
+      lastMessageTime: lastMsg?.created_at,
+      unreadCount
+    };
+  },
+
   // 2-2. 전체 읽지 않은 메시지 개수 조회
   async getUnreadCount(userId?: string): Promise<number> {
-    const currentUserId = userId || (await supabase.auth.getUser()).data.user?.id;
+    const currentUserId = userId || await getCurrentSessionUserId();
     if (!currentUserId) return 0;
 
     const { data: participations } = await supabase.from('chat_participants').select('room_id, last_read_at').eq('user_id', currentUserId);
     if (!participations || participations.length === 0) return 0;
     const roomIds = participations.map(p => p.room_id);
 
-    const { data: messages } = await supabase.from('messages').select('room_id, sender_id, created_at').in('room_id', roomIds).neq('sender_id', currentUserId);
+    const { data: messages } = await supabase
+      .from('messages')
+      .select('room_id, sender_id, created_at')
+      .in('room_id', roomIds)
+      .neq('sender_id', currentUserId)
+      .order('created_at', { ascending: false })
+      .limit(UNREAD_MESSAGE_LOOKBACK_LIMIT);
     if (!messages) return 0;
 
     let totalUnread = 0;
@@ -125,7 +234,7 @@ export const chatService = {
 
   // 4. 메시지 전송
   async sendMessage(roomId: string, content: string): Promise<ChatMessage> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     if (!user) throw new Error('인증 필요');
     const { data, error } = await supabase.from('messages').insert({ room_id: roomId, sender_id: user.id, content }).select().single();
     if (error) throw error;
@@ -142,7 +251,7 @@ export const chatService = {
   },
 
   async markAsRead(roomId: string) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentSessionUser();
     if (!user) return;
     await supabase.from('chat_participants').update({ last_read_at: new Date().toISOString() }).eq('room_id', roomId).eq('user_id', user.id);
   }

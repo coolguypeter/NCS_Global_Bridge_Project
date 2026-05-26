@@ -79,6 +79,16 @@ const NO_SCHEDULE_MESSAGE = "등록된 일정이 없습니다.";
 const NO_SEARCH_RESULT_MESSAGE = "검색한 일정과 일치하는 결과가 없습니다.";
 const PARTIAL_LOAD_MESSAGE = "일부 일정을 불러오지 못했습니다.";
 const SCHEDULE_ONLY_MESSAGE = "일정 관련 질문만 답변할 수 있습니다.";
+const FALLBACK_ANSWER_PREFIX =
+  "AI 답변 생성이 지연되어 조회된 일정 후보를 먼저 보여드립니다.";
+const GEMINI_TIMEOUT_MS = 12_000;
+const GEMINI_PROMPT_CHAR_LIMIT = 16_000;
+const GEMINI_MAX_OUTPUT_TOKENS = 1536;
+const MAX_TARGET_ROOMS = 16;
+const MESSAGE_LIMIT_FOR_SMALL_ROOM_SET = 220;
+const MESSAGE_LIMIT_FOR_MEDIUM_ROOM_SET = 140;
+const MESSAGE_LIMIT_FOR_LARGE_ROOM_SET = 80;
+const SEOUL_TIME_ZONE = "Asia/Seoul";
 
 const SCHEDULE_SYSTEM_PROMPT = `
 너는 Hanshin Global Bridge의 "채팅방 일정 확인 챗봇"이다.
@@ -182,6 +192,17 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+function sanitizeForPrompt(value: string) {
+  const withoutControlChars = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, " ");
+
+  return Array.from(withoutControlChars)
+    .filter((char) => {
+      const code = char.charCodeAt(0);
+      return !(char.length === 1 && code >= 0xd800 && code <= 0xdfff);
+    })
+    .join("");
+}
+
 async function supabaseGet<T>(
   path: string,
   params: Record<string, string>,
@@ -189,8 +210,10 @@ async function supabaseGet<T>(
 ) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const restKey = supabaseServiceRoleKey || supabaseAnonKey;
 
-  if (!supabaseUrl || !supabaseAnonKey) {
+  if (!supabaseUrl || !restKey) {
     throw new Error("Supabase function environment is not configured");
   }
 
@@ -199,8 +222,8 @@ async function supabaseGet<T>(
 
   const response = await fetch(url, {
     headers: {
-      apikey: supabaseAnonKey,
-      Authorization: authHeader,
+      apikey: restKey,
+      Authorization: supabaseServiceRoleKey ? `Bearer ${supabaseServiceRoleKey}` : authHeader,
       "Content-Type": "application/json",
     },
   });
@@ -232,6 +255,13 @@ async function generateGeminiContent(
   systemPrompt: string,
   contents: GeminiContent[],
 ): Promise<GeminiGenerateResult> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  const safeContents = contents.map((content) => ({
+    ...content,
+    parts: content.parts.map((part) => ({ text: sanitizeForPrompt(part.text) })),
+  }));
+
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -240,23 +270,28 @@ async function generateGeminiContent(
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey,
       },
+      signal: controller.signal,
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: systemPrompt }],
+          parts: [{ text: sanitizeForPrompt(systemPrompt) }],
         },
-        contents,
+        contents: safeContents,
         generationConfig: {
           temperature: 0.1,
-          maxOutputTokens: 4096,
+          maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
         },
       }),
     },
-  );
+  ).finally(() => clearTimeout(timeoutId));
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data?.error?.message || "Gemini API request failed");
+    throw new Error(
+      data?.error?.message
+        ? `Gemini API request failed (${response.status}): ${data.error.message}`
+        : `Gemini API request failed (${response.status})`,
+    );
   }
 
   const candidate = data?.candidates?.[0];
@@ -311,13 +346,42 @@ function mergeGeminiContinuation(currentAnswer: string, continuation: string) {
   return `${base}\n${next}`.trim();
 }
 
+function isEmptyAnswer(answer: string) {
+  return (
+    answer === NO_SCHEDULE_MESSAGE ||
+    answer === NO_SEARCH_RESULT_MESSAGE ||
+    answer === SCHEDULE_ONLY_MESSAGE
+  );
+}
+
+function answerPayload(cleanAnswer: string, isPartial: boolean, extra: Record<string, unknown> = {}) {
+  const answer =
+    isPartial && cleanAnswer !== SCHEDULE_ONLY_MESSAGE
+      ? `${PARTIAL_LOAD_MESSAGE}\n${cleanAnswer}`
+      : cleanAnswer;
+
+  return {
+    answer,
+    isEmpty: isEmptyAnswer(cleanAnswer),
+    isPartial,
+    ...extra,
+  };
+}
+
+function truncateText(value: string, maxLength = 120) {
+  const normalized = value.replace(/\s+/g, " ").trim();
+  if (normalized.length <= maxLength) return normalized;
+
+  return `${normalized.slice(0, maxLength - 1)}…`;
+}
+
 async function askGemini(
   apiKey: string,
   model: string,
   systemPrompt: string,
   prompt: string,
 ) {
-  const promptText = prompt.slice(0, 42000);
+  const promptText = sanitizeForPrompt(prompt).slice(0, GEMINI_PROMPT_CHAR_LIMIT);
   let result = await generateGeminiContent(apiKey, model, systemPrompt, [
     {
       role: "user",
@@ -402,7 +466,7 @@ function formatKoreanDateTime(value?: string | null) {
   if (Number.isNaN(date.getTime())) return value;
 
   return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
+    timeZone: SEOUL_TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -415,7 +479,7 @@ function formatKoreanDateTime(value?: string | null) {
 
 function formatToday() {
   return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
+    timeZone: SEOUL_TIME_ZONE,
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -425,7 +489,7 @@ function formatToday() {
 
 function formatNow(value = new Date()) {
   return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
+    timeZone: SEOUL_TIME_ZONE,
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -450,6 +514,83 @@ function shouldIncludePastSchedules(question: string) {
   return /(지난|이전|과거|예전|완료|종료|지나간).*(일정|약속|모임)|((일정|약속|모임).*(지난|이전|과거|예전|완료|종료|지나간))/.test(
     normalized,
   );
+}
+
+function getSeoulDateParts(value: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: SEOUL_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+  }).formatToParts(value);
+  const getPart = (type: string) => parts.find((part) => part.type === type)?.value || "";
+
+  return {
+    key: `${getPart("year")}-${getPart("month")}-${getPart("day")}`,
+    weekday: getPart("weekday"),
+  };
+}
+
+function addDays(value: Date, days: number) {
+  return new Date(value.getTime() + days * 24 * 60 * 60 * 1000);
+}
+
+function createQuestionDateFilter(question: string, referenceNow: Date) {
+  const normalized = normalizeText(question);
+  const weekdayTerms: Array<{ regex: RegExp; weekdays: string[] }> = [
+    { regex: /(월요일|월욜)/, weekdays: ["Mon"] },
+    { regex: /(화요일|화욜)/, weekdays: ["Tue"] },
+    { regex: /(수요일|수욜)/, weekdays: ["Wed"] },
+    { regex: /(목요일|목욜)/, weekdays: ["Thu"] },
+    { regex: /(금요일|금욜)/, weekdays: ["Fri"] },
+    { regex: /(토요일|토욜)/, weekdays: ["Sat"] },
+    { regex: /(일요일|일욜)/, weekdays: ["Sun"] },
+    { regex: /주말/, weekdays: ["Sat", "Sun"] },
+  ];
+
+  const targetKeys: string[] = [];
+  if (/(오늘|금일)/.test(normalized)) {
+    targetKeys.push(getSeoulDateParts(referenceNow).key);
+  }
+  if (/내일/.test(normalized)) {
+    targetKeys.push(getSeoulDateParts(addDays(referenceNow, 1)).key);
+  }
+  if (/모레/.test(normalized)) {
+    targetKeys.push(getSeoulDateParts(addDays(referenceNow, 2)).key);
+  }
+
+  const targetWeekdays = weekdayTerms
+    .filter((term) => term.regex.test(normalized))
+    .flatMap((term) => term.weekdays);
+
+  const hasDateFilter = targetKeys.length > 0 || targetWeekdays.length > 0;
+
+  return {
+    hasDateFilter,
+    matches(value?: string | null) {
+      if (!hasDateFilter) return true;
+      if (!value) return false;
+
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return false;
+
+      const parts = getSeoulDateParts(date);
+      return targetKeys.includes(parts.key) || targetWeekdays.includes(parts.weekday);
+    },
+    matchesMessage(message: ChatMessage) {
+      if (!hasDateFilter) return true;
+      const content = normalizeText(message.content);
+      if (/(오늘|금일)/.test(normalized) && /(오늘|금일)/.test(content)) return true;
+      if (/내일/.test(normalized) && /내일/.test(content)) return true;
+      if (/모레/.test(normalized) && /모레/.test(content)) return true;
+      if (targetWeekdays.some((weekday) => getSeoulDateParts(new Date(message.created_at)).weekday === weekday)) {
+        return true;
+      }
+
+      return false;
+    },
+  };
 }
 
 function getRoomTitle(room: ChatRoom, meetups: MeetupRow[], clubs: ClubRow[]) {
@@ -561,6 +702,13 @@ function filterRoomsForQuestion(
 }
 
 async function loadMessagesByRoom(authHeader: string, rooms: ChatRoom[]) {
+  const messageLimit =
+    rooms.length > 10
+      ? MESSAGE_LIMIT_FOR_LARGE_ROOM_SET
+      : rooms.length > 5
+        ? MESSAGE_LIMIT_FOR_MEDIUM_ROOM_SET
+        : MESSAGE_LIMIT_FOR_SMALL_ROOM_SET;
+
   const results = await Promise.all(
     rooms.map(async (room): Promise<RoomMessagesResult> => {
       const result = await safeSupabaseGet<ChatMessage[]>(
@@ -569,7 +717,7 @@ async function loadMessagesByRoom(authHeader: string, rooms: ChatRoom[]) {
           room_id: `eq.${room.id}`,
           select: "room_id,content,created_at,sender_id",
           order: "created_at.desc",
-          limit: "300",
+          limit: String(messageLimit),
         },
         authHeader,
         [],
@@ -653,6 +801,62 @@ function formatScheduleCandidateSummary(params: {
   return lines.length > 0
     ? lines.slice(-160).join("\n")
     : "일정 후보로 볼 만한 공식 일정 또는 채팅 메시지 없음";
+}
+
+function buildDeterministicScheduleAnswer(params: {
+  question: string;
+  rooms: ChatRoom[];
+  meetups: MeetupRow[];
+  clubs: ClubRow[];
+  messagesByRoom: Map<string, ChatMessage[]>;
+  profiles: PublicProfile[];
+  currentUserId: string;
+  includePastSchedules: boolean;
+  referenceNow: Date;
+}) {
+  const profileMap = new Map(
+    params.profiles.map((profile) => [profile.id, profile.nickname || "사용자"]),
+  );
+  const dateFilter = createQuestionDateFilter(params.question, params.referenceNow);
+  const lines: string[] = [];
+
+  params.rooms.forEach((room) => {
+    const roomTitle = getRoomTitle(room, params.meetups, params.clubs);
+    const meetup = params.meetups.find((item) => item.chat_room_id === room.id);
+    const shouldShowOfficialSchedule =
+      meetup &&
+      dateFilter.matches(meetup.meeting_at) &&
+      (params.includePastSchedules || !isPastDateTime(meetup.meeting_at, params.referenceNow));
+
+    if (shouldShowOfficialSchedule && (meetup.meeting_at || meetup.location || meetup.description)) {
+      const description = meetup.description ? ` / 설명: ${truncateText(meetup.description, 80)}` : "";
+      lines.push(
+        `[${roomTitle}] ${formatKoreanDateTime(meetup.meeting_at)} / 장소: ${
+          meetup.location || "미정"
+        } / 근거: 공식 번개모임 일정${description}`,
+      );
+    }
+
+    getRelevantMessages(params.messagesByRoom.get(room.id) || [])
+      .filter((message) => hasScheduleSignal(message.content) || hasResponseSignal(message.content))
+      .filter((message) => dateFilter.matchesMessage(message))
+      .forEach((message) => {
+        const sender = profileMap.get(message.sender_id) || "사용자";
+        const meLabel = message.sender_id === params.currentUserId ? " (나)" : "";
+        lines.push(
+          `[${roomTitle}] 채팅 후보 ${formatKoreanDateTime(message.created_at)} / 근거: ${sender}${meLabel}: ${truncateText(
+            message.content,
+          )}`,
+        );
+      });
+  });
+
+  const uniqueLines = Array.from(new Set(lines)).slice(-40);
+  if (uniqueLines.length === 0) {
+    return dateFilter.hasDateFilter ? NO_SEARCH_RESULT_MESSAGE : NO_SCHEDULE_MESSAGE;
+  }
+
+  return `${FALLBACK_ANSWER_PREFIX}\n${uniqueLines.join("\n")}`;
 }
 
 function formatRoomContext(params: {
@@ -857,6 +1061,20 @@ function getGroupRooms(rooms: ChatRoom[], meetups: MeetupRow[], clubs: ClubRow[]
   );
 }
 
+function limitTargetRooms(rooms: ChatRoom[], question: string) {
+  const normalized = normalizeText(question);
+  const asksForAll = /(전체|모든|다|전부)/.test(normalized);
+
+  if (asksForAll || rooms.length <= MAX_TARGET_ROOMS) {
+    return { rooms, isLimited: false };
+  }
+
+  return {
+    rooms: rooms.slice(0, MAX_TARGET_ROOMS),
+    isLimited: true,
+  };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -874,10 +1092,6 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "로그인이 필요합니다." }, 401);
   }
 
-  if (!apiKey) {
-    return jsonResponse({ error: "GEMINI_API_KEY가 설정되어 있지 않습니다." }, 500);
-  }
-
   try {
     const body = (await req.json()) as ChatbotRequest;
     const question = body.question?.trim();
@@ -891,6 +1105,10 @@ Deno.serve(async (req: Request) => {
     }
 
     const currentUserId = getUserIdFromAuthHeader(authHeader);
+    if (!currentUserId) {
+      return jsonResponse({ error: "로그인이 필요합니다." }, 401);
+    }
+
     const { rooms, isPartial: roomsPartial } = await getJoinedRooms(authHeader, currentUserId);
 
     if (rooms.length === 0) {
@@ -936,9 +1154,9 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ answer: NO_SCHEDULE_MESSAGE, isEmpty: true });
     }
 
-    // Always inspect every meetup/club chat room the user can access.
-    // The Gemini prompt handles weekday and specific-room filtering after seeing all room context.
-    const targetRooms = groupRooms;
+    const matchedRooms = filterRoomsForQuestion(groupRooms, question, meetups, clubs);
+    const limitedTargetRooms = limitTargetRooms(matchedRooms, question);
+    const targetRooms = limitedTargetRooms.rooms;
     const messagesResult = await loadMessagesByRoom(authHeader, targetRooms);
     const allMessages = messagesResult.allMessages;
     const participants = participantsResult.data;
@@ -947,7 +1165,8 @@ Deno.serve(async (req: Request) => {
       meetupsResult.failed ||
       clubsResult.failed ||
       participantsResult.failed ||
-      messagesResult.failed;
+      messagesResult.failed ||
+      limitedTargetRooms.isLimited;
 
     const profileIds = Array.from(
       new Set([
@@ -974,6 +1193,23 @@ Deno.serve(async (req: Request) => {
 
     const referenceNow = new Date();
     const includePastSchedules = shouldIncludePastSchedules(question);
+    const fallbackAnswer = buildDeterministicScheduleAnswer({
+      question,
+      rooms: targetRooms,
+      meetups,
+      clubs,
+      messagesByRoom: messagesResult.messagesByRoom,
+      profiles,
+      currentUserId,
+      includePastSchedules,
+      referenceNow,
+    });
+
+    if (!apiKey) {
+      console.error("GEMINI_API_KEY is not configured. Returning deterministic schedule fallback.");
+      return jsonResponse(answerPayload(fallbackAnswer, finalIsPartial, { isFallback: true }));
+    }
+
     const prompt = buildGeminiPrompt({
       question,
       history: body.history,
@@ -989,18 +1225,13 @@ Deno.serve(async (req: Request) => {
       referenceNow,
     });
 
-    const geminiAnswer = await askGemini(apiKey, model, SCHEDULE_SYSTEM_PROMPT, prompt);
-    const cleanAnswer = geminiAnswer || NO_SCHEDULE_MESSAGE;
-    const answer = finalIsPartial ? `${PARTIAL_LOAD_MESSAGE}\n${cleanAnswer}` : cleanAnswer;
-
-    return jsonResponse({
-      answer,
-      isEmpty:
-        cleanAnswer === NO_SCHEDULE_MESSAGE ||
-        cleanAnswer === NO_SEARCH_RESULT_MESSAGE ||
-        cleanAnswer === SCHEDULE_ONLY_MESSAGE,
-      isPartial: finalIsPartial,
-    });
+    try {
+      const geminiAnswer = await askGemini(apiKey, model, SCHEDULE_SYSTEM_PROMPT, prompt);
+      return jsonResponse(answerPayload(geminiAnswer || NO_SCHEDULE_MESSAGE, finalIsPartial));
+    } catch (geminiError) {
+      console.error("Gemini schedule chatbot failed. Returning deterministic fallback.", geminiError);
+      return jsonResponse(answerPayload(fallbackAnswer, finalIsPartial, { isFallback: true }));
+    }
   } catch (error) {
     console.error(error);
     return jsonResponse({ error: "일정을 불러오지 못했습니다.\n다시 한번 시도해주세요." }, 500);

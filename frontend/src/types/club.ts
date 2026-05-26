@@ -13,6 +13,22 @@ export interface ClubMember {
   };
 }
 
+export type ClubJoinRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface ClubJoinRequest {
+  id: string;
+  club_id: string;
+  user_id: string;
+  status: ClubJoinRequestStatus;
+  created_at?: string;
+  profile?: {
+    name: string;
+    student_id?: string;
+    department: string;
+    profile_image_url?: string | null;
+  };
+}
+
 export interface Club {
   id: string;
   owner_id: string;
@@ -24,15 +40,18 @@ export interface Club {
   status: ClubStatus;
   chat_room_id?: string;
   created_at: string;
+  my_request_status?: ClubJoinRequestStatus | null;
   
   // Joins
   owner?: {
+    id?: string;
     name: string;
     student_id?: string;
     department: string;
     profile_image_url?: string | null;
   };
   members?: ClubMember[];
+  join_requests?: ClubJoinRequest[];
 }
 
 export interface ClubCreateInput {
