@@ -47,6 +47,32 @@ const en = {
         description: "Connect with trusted users through school-based verification.",
       },
     },
+    featureCtas: {
+      meetupsDirect: "Go to Meetups",
+      clubs: "Browse Clubs",
+    },
+    featureDecor: {
+      connectionHub: "Shared Interest Match",
+      meetupCafe: "Student Center Cafe",
+      recruitingFour: "4 spots open",
+      koreanEnglish: "Korean · English",
+      chips: {
+        korean: "Korean",
+        english: "English",
+        vietnamese: "Vietnamese",
+        cafeMeetup: "Cafe Meetup",
+        studyCircle: "Study Circle",
+        conversationPractice: "Conversation",
+        lunchMate: "Lunch Mate",
+        uzbek: "Uzbek",
+        time1730: "17:30",
+        cafe: "Cafe",
+        music: "Music",
+        soccer: "Soccer",
+        cultureExchange: "Culture Exchange",
+        languageLab: "Language Lab",
+      },
+    },
     process: {
       title: "How does it work?",
       description: "Make new friends in just a few simple steps.",
@@ -561,6 +587,11 @@ const en = {
     kickTitle: "Remove member",
   },
   meetups: {
+    statusTabs: {
+      label: "Meetup status",
+      ongoing: "Ongoing",
+      completed: "Completed",
+    },
     page: {
       badge: "Quick & Fun",
       title: "Meetups",

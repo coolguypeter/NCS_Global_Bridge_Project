@@ -47,6 +47,32 @@ const uz = {
         description: "Universitet tasdigʻiga asoslangan ishonchli foydalanuvchilar bilan xotirjam muloqot qiling.",
       },
     },
+    featureCtas: {
+      meetupsDirect: "Uchrashuvlarga o‘tish",
+      clubs: "To‘garaklarni ko‘rish",
+    },
+    featureDecor: {
+      connectionHub: "Umumiy qiziqishlar aloqasi",
+      meetupCafe: "Talabalar markazi kafesi",
+      recruitingFour: "4 kishi qabul qilinadi",
+      koreanEnglish: "Koreyscha · Inglizcha",
+      chips: {
+        korean: "Koreyscha",
+        english: "Inglizcha",
+        vietnamese: "Vetnamcha",
+        cafeMeetup: "Kafe uchrashuvi",
+        studyCircle: "O‘quv guruhi",
+        conversationPractice: "Suhbat mashqi",
+        lunchMate: "Tushlik do‘sti",
+        uzbek: "O‘zbekcha",
+        time1730: "17:30",
+        cafe: "Kafe",
+        music: "Musiqa",
+        soccer: "Futbol",
+        cultureExchange: "Madaniy almashinuv",
+        languageLab: "Til laboratoriyasi",
+      },
+    },
     process: {
       title: "Qanday foydalaniladi?",
       description: "Bir necha oddiy qadam bilan yangi doʻstlar orttirishingiz mumkin.",
@@ -562,6 +588,11 @@ const uz = {
     kickTitle: "A'zoni chiqarish",
   },
   meetups: {
+    statusTabs: {
+      label: "Uchrashuv holati",
+      ongoing: "Davom etmoqda",
+      completed: "Tugagan",
+    },
     page: {
       badge: "Quick & Fun",
       title: "Tezkor uchrashuvlar",

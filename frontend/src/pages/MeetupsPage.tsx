@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Zap, MessageSquare, Loader2 } from 'lucide-react';
 import MeetupFilterBar from '../components/meetups/MeetupFilterBar';
 import MeetupCard from '../components/meetups/MeetupCard';
 import MeetupCreateModal from '../components/meetups/MeetupCreateModal';
-import type { Meetup } from '../types/meetup';
+import type { Meetup, MeetupStatusTab } from '../types/meetup';
 import { useRequireAuth } from '../hooks/useRequireAuth';
 import { meetupService } from '../services/meetupService';
 
@@ -13,6 +13,7 @@ const MeetupsPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [meetups, setMeetups] = useState<Meetup[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeStatus, setActiveStatus] = useState<MeetupStatusTab>('ongoing');
   // 필터 상태 (추후 MeetupFilterBar와 연동)
   const [filters] = useState({ purpose: '전체', language: '' });
   const { withAuth } = useRequireAuth();
@@ -36,6 +37,24 @@ const MeetupsPage: React.FC = () => {
   const handleCreateMeetup = withAuth(() => {
     setIsModalOpen(true);
   });
+
+  const visibleMeetups = useMemo(() => {
+    const now = new Date().getTime();
+
+    return meetups
+      .filter((meetup) => {
+        const meetingTime = new Date(meetup.meeting_at).getTime();
+        const isCompleted = meetingTime < now;
+
+        return activeStatus === 'completed' ? isCompleted : !isCompleted;
+      })
+      .sort((a, b) => {
+        const timeA = new Date(a.meeting_at).getTime();
+        const timeB = new Date(b.meeting_at).getTime();
+
+        return activeStatus === 'completed' ? timeB - timeA : timeA - timeB;
+      });
+  }, [activeStatus, meetups]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 sm:py-12 page-fade-in">
@@ -62,7 +81,7 @@ const MeetupsPage: React.FC = () => {
       </div>
 
       {/* Filter Bar */}
-      <MeetupFilterBar />
+      <MeetupFilterBar activeStatus={activeStatus} onStatusChange={setActiveStatus} />
 
       {/* Meetup Grid */}
       {loading ? (
@@ -70,9 +89,9 @@ const MeetupsPage: React.FC = () => {
           <Loader2 className="w-12 h-12 text-blue-500 animate-spin mb-4" />
           <p className="text-slate-500 font-medium">{t('meetups.page.loading')}</p>
         </div>
-      ) : meetups.length > 0 ? (
+      ) : visibleMeetups.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-          {meetups.map((meetup) => (
+          {visibleMeetups.map((meetup) => (
             <MeetupCard key={meetup.id} meetup={meetup} onUpdate={fetchMeetups} />
           ))}
         </div>

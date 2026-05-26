@@ -1,22 +1,32 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import {
-  UserPlus,
-  UserCircle,
-  Search,
-  MessageSquare,
-  Zap,
-  Smile,
-} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const steps = [
-  { icon: UserPlus, labelKey: "home.process.steps.signup" },
-  { icon: UserCircle, labelKey: "home.process.steps.profile" },
-  { icon: Search, labelKey: "home.process.steps.findFriends" },
-  { icon: MessageSquare, labelKey: "home.process.steps.chat" },
-  { icon: Zap, labelKey: "home.process.steps.meetup" },
-  { icon: Smile, labelKey: "home.process.steps.exchange" },
+  {
+    labelKey: "home.process.steps.signup",
+    description: "학교 이메일로 간단하게 가입하세요.",
+  },
+  {
+    labelKey: "home.process.steps.profile",
+    description: "관심사와 언어를 등록하세요.",
+  },
+  {
+    labelKey: "home.process.steps.findFriends",
+    description: "나와 맞는 친구를 찾아보세요.",
+  },
+  {
+    labelKey: "home.process.steps.chat",
+    description: "관심 있는 친구에게 말을 걸어보세요.",
+  },
+  {
+    labelKey: "home.process.steps.meetup",
+    description: "오프라인에서 자연스럽게 만납니다.",
+  },
+  {
+    labelKey: "home.process.steps.exchange",
+    description: "글로벌 네트워크를 만들어가요.",
+  },
 ];
 
 const ProcessSection: React.FC = () => {
@@ -24,61 +34,52 @@ const ProcessSection: React.FC = () => {
   const { t } = useTranslation();
 
   return (
-    <section className="py-24 bg-white overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">
-            {t("home.process.title")}
-          </h2>
-          <p className="text-gray-600">
-            {t("home.process.description")}
-          </p>
-        </div>
+    <section
+      className="-mt-px bg-white px-4 pb-24 pt-16 text-center sm:px-6 md:pb-32 md:pt-20"
+      data-home-light-surface
+    >
+      <div className="mx-auto max-w-[860px]">
+        <h2 className="text-[24px] font-semibold leading-[1.1] text-[#1d1d1f] md:text-[26px]">
+          {t("home.process.title")}
+        </h2>
 
-        <div className="relative">
-          {/* Connector Line (Desktop) */}
-          <div className="hidden lg:block absolute top-1/2 left-0 w-full h-0.5 bg-blue-100 -translate-y-1/2"></div>
+        <div className="mt-16 grid gap-y-14 sm:grid-cols-3 sm:gap-x-12">
+          {steps.map((step, index) => {
+            const showConnector = index % 3 !== 2;
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8">
-            {steps.map((step, index) => (
-              <div
-                key={index}
-                className="relative flex flex-col items-center group"
-              >
-                <div className="w-16 h-16 rounded-full bg-white border-4 border-blue-50 flex items-center justify-center text-blue-600 mb-4 shadow-sm relative z-10 group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition-all duration-300">
-                  <step.icon className="w-7 h-7" />
-                </div>
-                <div className="absolute -top-2 -right-2 bg-blue-100 text-blue-600 w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center border-2 border-white z-20">
+            return (
+              <div key={step.labelKey} className="relative text-center">
+                {showConnector && (
+                  <span className="absolute left-[calc(50%+28px)] top-4 hidden h-px w-[calc(100%-56px)] bg-black/5 sm:block" />
+                )}
+                <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-[#f5f7fb] text-[11px] font-semibold text-[#0066cc]">
                   {index + 1}
                 </div>
-                <span className="text-sm font-semibold text-gray-900">
+                <h3 className="mt-5 text-[13px] font-semibold leading-tight text-[#1d1d1f]">
                   {t(step.labelKey)}
-                </span>
+                </h3>
+                <p className="mx-auto mt-2 max-w-[150px] text-[10px] leading-[1.5] text-[#7a7a7a]">
+                  {step.description}
+                </p>
               </div>
-            ))}
-          </div>
+            );
+          })}
         </div>
 
-        <div className="mt-20 bg-blue-600 rounded-3xl p-8 md:p-12 text-center text-white relative overflow-hidden">
-          <div className="relative z-10">
-            <h3 className="text-2xl md:text-3xl font-bold mb-4">
-              {t("home.process.ctaTitle")}
-            </h3>
-            <p className="mb-8 opacity-90">
-              {t("home.process.ctaDescription")}
-            </p>
-            <button
-              onClick={() => navigate("/profile")}
-              className="bg-white text-blue-600 hover:bg-gray-50 px-10 py-4 rounded-xl font-bold text-lg transition-colors shadow-lg shadow-blue-900/20"
-            >
-              {t("home.process.ctaButton")}
-            </button>
-          </div>
-          {/* Decorative Pattern */}
-          <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
-            <div className="absolute top-0 left-0 w-32 h-32 bg-white rounded-full -translate-x-1/2 -translate-y-1/2"></div>
-            <div className="absolute bottom-0 right-0 w-64 h-64 bg-white rounded-full translate-x-1/3 translate-y-1/3"></div>
-          </div>
+        <div className="mt-20 border-t border-black/5 pt-12">
+          <h3 className="text-[22px] font-semibold leading-tight text-[#1d1d1f]">
+            {t("home.process.ctaTitle")}
+          </h3>
+          <p className="mt-3 text-[13px] leading-[1.45] text-[#7a7a7a]">
+            {t("home.process.ctaDescription")}
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/profile")}
+            className="mt-6 min-h-9 rounded-full bg-[#0066cc] px-5 py-2 text-[12px] text-white transition-opacity hover:opacity-90 active:scale-95"
+          >
+            {t("home.process.ctaButton")}
+          </button>
         </div>
       </div>
     </section>
