@@ -17,7 +17,11 @@ import {
   Check,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { DEPARTMENT_OPTIONS } from "../data/departments";
+import {
+  CUSTOM_DEPARTMENT_VALUE,
+  DEPARTMENT_OPTIONS,
+  DEPARTMENTS,
+} from "../data/departments";
 import { NATIONALITIES } from "../data/nationalities";
 
 const SignupPage: React.FC = () => {
@@ -32,6 +36,8 @@ const SignupPage: React.FC = () => {
     nationality: "",
     role: "korean",
   });
+  const [isCustomDepartmentSelected, setIsCustomDepartmentSelected] =
+    useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +51,27 @@ const SignupPage: React.FC = () => {
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleDepartmentChange = (
+    e: React.ChangeEvent<HTMLSelectElement>,
+  ) => {
+    const { value } = e.target;
+
+    if (value === CUSTOM_DEPARTMENT_VALUE) {
+      setIsCustomDepartmentSelected(true);
+      setFormData((prev) => ({ ...prev, department: "" }));
+      return;
+    }
+
+    setIsCustomDepartmentSelected(false);
+    setFormData((prev) => ({ ...prev, department: value }));
+  };
+
+  const handleCustomDepartmentChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    setFormData((prev) => ({ ...prev, department: e.target.value }));
   };
 
   const passwordRules = {
@@ -69,10 +96,13 @@ const SignupPage: React.FC = () => {
       setError(t("auth.signup.errors.passwordMismatch"));
       return false;
     }
+    const department = formData.department.trim();
+
     if (
       !formData.name ||
       !formData.student_id ||
-      !formData.department ||
+      !department ||
+      department === CUSTOM_DEPARTMENT_VALUE ||
       !formData.nationality
     ) {
       setError(t("auth.signup.errors.required"));
@@ -91,6 +121,7 @@ const SignupPage: React.FC = () => {
     if (!validate()) return;
 
     setLoading(true);
+    const department = formData.department.trim();
 
     try {
       const { data, error: signupError } = await supabase.auth.signUp({
@@ -100,7 +131,7 @@ const SignupPage: React.FC = () => {
           data: {
             name: formData.name,
             student_id: formData.student_id,
-            department: formData.department,
+            department,
             nationality: formData.nationality,
             role: formData.role,
           },
@@ -203,6 +234,15 @@ const SignupPage: React.FC = () => {
       </div>
     );
   }
+
+  const hasCustomDepartmentValue =
+    formData.department !== "" && !DEPARTMENTS.includes(formData.department);
+  const selectedDepartmentValue =
+    isCustomDepartmentSelected || hasCustomDepartmentValue
+      ? CUSTOM_DEPARTMENT_VALUE
+      : formData.department || "";
+  const isCustomDepartment =
+    selectedDepartmentValue === CUSTOM_DEPARTMENT_VALUE;
 
   return (
     <div className="min-h-[80vh] flex flex-col items-center justify-center px-4 py-12">
@@ -358,8 +398,8 @@ const SignupPage: React.FC = () => {
                 <BookOpen className="absolute left-4 top-3.5 w-5 h-5 text-gray-400 z-10" />
                 <select
                   name="department"
-                  value={formData.department}
-                  onChange={handleChange}
+                  value={selectedDepartmentValue}
+                  onChange={handleDepartmentChange}
                   className="w-full pl-12 pr-10 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all appearance-none bg-white"
                   required
                 >
@@ -371,6 +411,16 @@ const SignupPage: React.FC = () => {
                   ))}
                 </select>
               </div>
+              {isCustomDepartment && (
+                <input
+                  type="text"
+                  value={formData.department}
+                  onChange={handleCustomDepartmentChange}
+                  placeholder={t("options.departments.customPlaceholder")}
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                  required
+                />
+              )}
             </div>
 
             <div className="space-y-1.5">

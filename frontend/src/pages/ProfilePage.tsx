@@ -19,7 +19,11 @@ import Button from "../components/common/Button";
 import { useAuth } from "../contexts/AuthContext";
 import { profileService } from "../services/profileService";
 import { getFlagImageUrl } from "../utils/countryFlags";
-import { DEPARTMENT_OPTIONS } from "../data/departments";
+import {
+  CUSTOM_DEPARTMENT_VALUE,
+  DEPARTMENT_OPTIONS,
+  DEPARTMENTS,
+} from "../data/departments";
 import { NATIONALITIES } from "../data/nationalities";
 import type { UserProfile } from "../types/user";
 
@@ -40,6 +44,8 @@ const ProfilePage: React.FC = () => {
 
   const [languagesString, setLanguagesString] = useState("");
   const [interestsString, setInterestsString] = useState("");
+  const [isCustomDepartmentSelected, setIsCustomDepartmentSelected] =
+    useState(false);
 
   const [formData, setFormData] = useState<Partial<UserProfile>>({
     name: "",
@@ -107,6 +113,27 @@ const ProfilePage: React.FC = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleDepartmentChange = (
+    e: React.ChangeEvent<HTMLSelectElement>,
+  ) => {
+    const { value } = e.target;
+
+    if (value === CUSTOM_DEPARTMENT_VALUE) {
+      setIsCustomDepartmentSelected(true);
+      setFormData((prev) => ({ ...prev, department: "" }));
+      return;
+    }
+
+    setIsCustomDepartmentSelected(false);
+    setFormData((prev) => ({ ...prev, department: value }));
+  };
+
+  const handleCustomDepartmentChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    setFormData((prev) => ({ ...prev, department: e.target.value }));
+  };
+
   const handleSave = async () => {
     if (!user) return;
 
@@ -126,6 +153,10 @@ const ProfilePage: React.FC = () => {
 
     const finalData = {
       ...formData,
+      department:
+        formData.department === CUSTOM_DEPARTMENT_VALUE
+          ? ""
+          : formData.department?.trim() || "",
       languages: parsedLanguages,
       interests: parsedInterests,
     };
@@ -187,6 +218,15 @@ const ProfilePage: React.FC = () => {
   const flagUrl = getFlagImageUrl(formData.nationality || "");
   const selectedNationality = NATIONALITIES.find(n => n.value === formData.nationality);
   const nationalityLabel = selectedNationality ? t(selectedNationality.labelKey) : formData.nationality;
+  const departmentValue = formData.department || "";
+  const hasCustomDepartmentValue =
+    departmentValue !== "" && !DEPARTMENTS.includes(departmentValue);
+  const selectedDepartmentValue =
+    isCustomDepartmentSelected || hasCustomDepartmentValue
+      ? CUSTOM_DEPARTMENT_VALUE
+      : departmentValue;
+  const isCustomDepartment =
+    selectedDepartmentValue === CUSTOM_DEPARTMENT_VALUE;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 sm:py-12 page-fade-in">
@@ -355,11 +395,22 @@ const ProfilePage: React.FC = () => {
             <Select
               label={t("profile.fields.department")}
               name="department"
-              value={formData.department || ""}
+              value={selectedDepartmentValue}
               options={departmentOptions}
-              onChange={handleInputChange}
+              onChange={handleDepartmentChange}
               disabled={!isEditing}
             />
+
+            {isCustomDepartment && (
+              <input
+                type="text"
+                value={departmentValue}
+                onChange={handleCustomDepartmentChange}
+                disabled={!isEditing}
+                placeholder={t("options.departments.customPlaceholder")}
+                className="px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-4 focus:ring-blue-50 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 text-slate-700 shadow-sm disabled:bg-slate-50 disabled:text-slate-500"
+              />
+            )}
           </div>
         </div>
 
